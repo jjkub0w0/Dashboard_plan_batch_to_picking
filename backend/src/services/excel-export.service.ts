@@ -59,6 +59,39 @@ function resolveCategory(
   return { category: 'OTHER', label: 'อื่นๆ' };
 }
 
+/**
+ * SHAPE-FIX — the only shape a reason record has ever had is the UI's
+ * MismatchReasonRecord: { reasonId, reasonLabel, customText, updatedAt }, all strings.
+ * Nothing enforced that. POST /api/mismatch-reasons stored req.body.reasons verbatim,
+ * while every reader assumes strings (cleanReasonLabel(rec.reasonLabel), rec.customText.trim()).
+ * So a single hand-made request with customText: 123 was enough to make EVERY later Excel
+ * export for that date answer 500 — the bad value was persisted to data/reasons/<date>.json
+ * and re-read on each export, so the date stayed broken until someone edited the file by hand.
+ * The same helper runs on read, which also repairs files already poisoned that way.
+ * Sizes are capped because the payload is stored verbatim and re-broadcast to every SSE client.
+ */
+const REASON_FIELDS = ['reasonId', 'reasonLabel', 'customText', 'updatedAt'] as const;
+const MAX_REASON_RECORDS = 5000;
+const MAX_REASON_FIELD_LEN = 2000;
+
+export function sanitizeMismatchReasons(input: unknown): Record<string, Record<string, string>> {
+  const clean: Record<string, Record<string, string>> = {};
+  if (!input || typeof input !== 'object' || Array.isArray(input)) return clean;
+
+  for (const [key, rec] of Object.entries(input).slice(0, MAX_REASON_RECORDS)) {
+    if (!key || key.length > 200) continue; // keys are "DO|material|item"
+    if (!rec || typeof rec !== 'object' || Array.isArray(rec)) continue;
+    const fields: Record<string, string> = {};
+    for (const f of REASON_FIELDS) {
+      const v = (rec as Record<string, unknown>)[f];
+      if (typeof v === 'string') fields[f] = v.slice(0, MAX_REASON_FIELD_LEN);
+      else if (typeof v === 'number' || typeof v === 'boolean') fields[f] = String(v).slice(0, MAX_REASON_FIELD_LEN);
+    }
+    if (Object.keys(fields).length > 0) clean[key] = fields;
+  }
+  return clean;
+}
+
 export class ExcelExportService {
   constructor(
     private dataLoader: DataLoaderService,
@@ -139,7 +172,9 @@ export class ExcelExportService {
     try {
       const filePath = path.join(config.reasonsDir, `${cleanDate}.json`);
       const raw = await fsp.readFile(filePath, 'utf8');
-      return JSON.parse(raw);
+      // Sanitized on read too: a file written before the write path validated its input
+      // must not be able to take down every export for the date afterwards.
+      return sanitizeMismatchReasons(JSON.parse(raw));
     } catch {
       return {};
     }
@@ -147,31 +182,60 @@ export class ExcelExportService {
 
   /**
    * บันทึกสาเหตุการเปลี่ยนล็อตลงดิสก์ (backend/data/reasons/{date}.json)
+   *
+   * RESULT-FIX: this used to answer void and swallow every failure, so the controller
+   * could not tell "saved" from "disk full / folder read-only / AV lock" and kept
+   * replying {success:true} and SSE-broadcasting the new reasons to every browser.
+   * Operators saw "saved", their local copy was replaced, and nothing had reached the
+   * only copy of the data — the notes then reappeared as empty on the next reload or
+   * Excel export (loadReasonsFromDisk answers {} for anything it cannot read).
+   * Returns whether the file now on disk really holds `reasons`.
    */
-  async saveReasonsToDisk(cleanDate: string, reasons: Record<string, any>): Promise<void> {
+  async saveReasonsToDisk(cleanDate: string, reasons: Record<string, any>): Promise<boolean> {
     try {
-      if (!reasons || typeof reasons !== 'object') return;
+      // SHAPE-FIX: never persist what the client sent as-is (see sanitizeMismatchReasons).
+      const safe = sanitizeMismatchReasons(reasons);
+      const sentCount = reasons && typeof reasons === 'object' ? Object.keys(reasons).length : 0;
+      if (sentCount > 0 && Object.keys(safe).length === 0) {
+        // Nothing survived validation. Saving {} here would erase the date's real notes
+        // with a malformed request, so refuse and leave the previous file untouched.
+        log.warn(`[SKIP WRITE] reasons ของ ${cleanDate} ใช้ไม่ได้ทั้งหมด (${sentCount} รายการ) — ไม่บันทึก เพื่อกันไฟล์เดิมเสียหาย`);
+        return false;
+      }
 
       // แปลง updatedAt ทุกรายการให้เป็นเวลาประเทศไทย (+07:00 Bangkok ISO string)
-      for (const key of Object.keys(reasons)) {
-        const item = reasons[key];
-        if (item && typeof item === 'object') {
-          if (typeof item.updatedAt === 'string' && item.updatedAt.endsWith('Z')) {
-            const dt = new Date(item.updatedAt);
-            if (!isNaN(dt.getTime())) {
-              item.updatedAt = getBangkokIsoString(dt);
-            }
-          } else if (!item.updatedAt) {
-            item.updatedAt = getBangkokIsoString();
+      for (const key of Object.keys(safe)) {
+        const item = safe[key];
+        if (typeof item.updatedAt === 'string' && item.updatedAt.endsWith('Z')) {
+          const dt = new Date(item.updatedAt);
+          if (!isNaN(dt.getTime())) {
+            item.updatedAt = getBangkokIsoString(dt);
           }
+        } else if (!item.updatedAt) {
+          item.updatedAt = getBangkokIsoString();
         }
       }
 
+      // ATOMIC-FIX: reasons/<date>.json is the only copy of the warehouse's reason notes.
+      // writeFile truncates the target first, so a crash / disk-full in the few ms before it
+      // finished left a half-written file — and loadReasonsFromDisk answers {} for anything it
+      // cannot parse, which reads to the user as "every note for today disappeared".
       const filePath = path.join(config.reasonsDir, `${cleanDate}.json`);
-      await fsp.writeFile(filePath, JSON.stringify(reasons, null, 2), 'utf8');
-      log.info(`Saved ${Object.keys(reasons).length} mismatch reasons to disk for date ${cleanDate}`);
+      const tmpPath = `${filePath}.${process.pid}.tmp`;
+      await fsp.writeFile(tmpPath, JSON.stringify(safe, null, 2), 'utf8');
+      try {
+        await fsp.rename(tmpPath, filePath);
+      } catch (renameErr) {
+        // Same cleanup the snapshot writer does (sync.service ATOMIC-WRITE): a failed
+        // rename must not leave a .tmp lying in the reasons folder.
+        await fsp.unlink(tmpPath).catch(() => undefined);
+        throw renameErr;
+      }
+      log.info(`Saved ${Object.keys(safe).length} mismatch reasons to disk for date ${cleanDate}`);
+      return true;
     } catch (err: any) {
       log.warn(`Failed to save reasons to disk for ${cleanDate}: ${err?.message}`);
+      return false;
     }
   }
 
@@ -301,6 +365,7 @@ export class ExcelExportService {
       const reasonRec = activeReasons[key1] || activeReasons[key2] || activeReasons[key3];
       const hasReason = Boolean(reasonRec && reasonRec.reasonId);
       const isMismatch = d.batchStatus === 'MISMATCH';
+      const isQtyMismatch = d.batchStatus === 'QTY_MISMATCH';
 
       let remark = '-';
       let reasonLabel = '';
@@ -316,6 +381,17 @@ export class ExcelExportService {
           remark = reasonId === 'OTHER'
             ? (customText.trim() ? `อื่นๆ: ${customText.trim()}` : reasonLabel)
             : reasonLabel;
+          isResolved = true;
+        } else {
+          remark = 'ยังไม่ระบุสาเหตุ';
+          isResolved = false;
+        }
+      } else if (isQtyMismatch) {
+        if (hasReason && reasonRec.customText && reasonRec.customText.trim()) {
+          reasonId = 'QTY_MISMATCH';
+          reasonLabel = 'ตรงตามแนะนำแต่จำนวนไม่ตรง';
+          customText = reasonRec.customText.trim();
+          remark = customText;
           isResolved = true;
         } else {
           remark = 'ยังไม่ระบุสาเหตุ';

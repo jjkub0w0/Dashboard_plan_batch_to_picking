@@ -35,6 +35,17 @@ function clip(s: unknown, max = 1500): string {
   return t.length > max ? t.slice(0, max) + '…[ตัด]' : t;
 }
 
+/**
+ * Guard a number that arrived from req.body before it is forwarded upstream.
+ * Non-numbers and non-finite values fall back (same rule the old inline ternary
+ * used), and anything out of range is pulled to the edge rather than rejected — a
+ * client sending an odd temperature should still get an answer, not a 400.
+ */
+function clampNumber(value: unknown, min: number, max: number, fallback: number): number {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return fallback;
+  return Math.min(max, Math.max(min, value));
+}
+
 function resolveChatCompletionsUrl(inputUrl: string): string {
   let url = (inputUrl || '').trim().replace(/\/+$/, '');
   if (!url) {
@@ -201,8 +212,12 @@ export class AiController {
         body: JSON.stringify({
           model: targetModel,
           messages: outgoingMessages,
-          temperature: typeof temperature === 'number' ? temperature : 0.3,
-          max_tokens: typeof max_tokens === 'number' ? max_tokens : 8192,
+          // CLAMP: both values come straight from req.body and were forwarded
+          // untouched. {"max_tokens":1000000000} is a cheap denial-of-service on the
+          // one shared vLLM box - the 120s abort below only stops US waiting, the
+          // upstream generation keeps burning the GPU other people's questions need.
+          temperature: clampNumber(temperature, 0, 2, 0.3),
+          max_tokens: clampNumber(max_tokens, 1, 8192, 8192),
           // Qwen บน vLLM เปิด thinking ไว้ก่อน -> คิดในใจยาวชน max_tokens ทุกคำถาม
           // (วัดจริง: 83.6 วิตอนเปิด vs 4.9 วิตอนปิด ทั้งที่คำตอบตรงข้อมูลเดียวกัน)
           // งานนี้เป็นการ "คัดลอกตัวเลขที่ระบบคำนวณไว้ให้" ไม่ใช่โจทย์ reasoning -> ปิดไว้
@@ -220,9 +235,14 @@ export class AiController {
         const errorText = await aiResponse.text();
         log.error(`AI Server returned error ${aiResponse.status}: ${errorText}`);
         void writeChatAudit({ ...auditBase, via: 'legacy', ms: Date.now() - tLegacy, error: `HTTP ${aiResponse.status}`, detail: clip(errorText, 300) });
-        return res.status(aiResponse.status).json({
+        // The full upstream body is already in the log and the chat audit above.
+        // ECHO-FIX: it used to be concatenated into the response too, which handed any
+        // caller (see the CORS '*' / no-auth notes) vLLM's own error text - that often
+        // carries model paths, served-model names and queue/config detail, none of
+        // which an operator's chat bubble needs.
+        return res.status(502).json({
           success: false,
-          error: `AI Server Error (${aiResponse.status}): ${errorText}`
+          error: `AI Server ตอบกลับมาเป็นข้อผิดพลาด (${aiResponse.status}) — กรุณาลองใหม่ หรือติดต่อผู้ดูแลระบบ`
         });
       }
 

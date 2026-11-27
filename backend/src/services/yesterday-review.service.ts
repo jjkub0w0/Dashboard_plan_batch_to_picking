@@ -176,6 +176,26 @@ class YesterdayReviewService {
   private static batchMap: Map<string, string> | null = null;
   private static pairTotals: Map<string, number> | null = null;
 
+  /**
+   * CACHE-SYNC: registered on syncService.afterSnapshotWrite in api.routes.ts, next to
+   * the dataLoader / riskBrief clears, and called whenever a snapshot is really
+   * rewritten. Three caches here used to keep answering from before the re-sync:
+   *   - `cache`                → until its 30-minute TTL expired
+   *   - the module dataLoader  → until its LRU evicted the date
+   *   - batchMap / pairTotals  → FOREVER (built once from every snapshot file, and the
+   *                              only thing that resets them was a process restart)
+   * The last one is the user-visible one: force-syncing a day to correct its picked
+   * batches left "ล็อตนี้เป็นของ SKU ไหน" answering with the pre-fix ownership map,
+   * so the cross-SKU-swap cases this service exists to catch stayed wrong.
+   */
+  invalidate(date?: string): void {
+    if (date) this.cache.delete(date);
+    else this.cache.clear();
+    dataLoader.clearCache(date);
+    YesterdayReviewService.batchMap = null;
+    YesterdayReviewService.pairTotals = null;
+  }
+
   async buildBatchMap(): Promise<{ owner: Map<string, string>; pairs: Map<string, number> }> {
     if (YesterdayReviewService.batchMap && YesterdayReviewService.pairTotals) {
       return { owner: YesterdayReviewService.batchMap, pairs: YesterdayReviewService.pairTotals };
@@ -241,13 +261,11 @@ class YesterdayReviewService {
     let dashMismatchLines = 0;
     let dashMismatchQty = 0;
     let dashKeys: Set<string> | null = null;
-    let dashMismatchKeys: Set<string> | null = null;
     try {
       const rawItems = await dataLoader.loadPickingData(resolved);
       const calc = calculator.calculateDashboard(rawItems, resolved);
       const mk = (r: any) => `${String(r.orderNum || '').trim()}|${String(r.do || '').trim()}|${String(r.itemCode || '').trim()}`;
       dashKeys = new Set(rawItems.map(mk));
-      dashMismatchKeys = new Set(rawItems.filter((r: any) => r.batchStatus === 'MISMATCH').map(mk));
       dashTotal = Number(calc.metrics.totalLines) || rawItems.length;
       dashMismatchLines = Number(calc.metrics.mismatchedLines) || 0;
       dashMismatchQty = Number(calc.metrics.mismatchedQty) || 0;

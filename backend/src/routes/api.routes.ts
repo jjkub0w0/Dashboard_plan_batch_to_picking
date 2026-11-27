@@ -9,6 +9,7 @@ import { riskBriefController } from '../controllers/risk-brief.controller.js';
 import { syncService } from '../services/sync.service.js';
 import { schedulerService } from '../services/scheduler.service.js';
 import { riskBriefService } from '../services/risk-brief.service.js';
+import { yesterdayReviewService } from '../services/yesterday-review.service.js';
 import { dockScheduleService } from '../services/dock-schedule.service.js';
 import { eventsService } from '../services/events.service.js';
 import { config } from '../config/config.js';
@@ -51,6 +52,9 @@ const dashboardController = new DashboardController(dataLoader, calculator);
 syncService.afterSnapshotWrite = (date: string) => {
   dataLoader.clearCache(date);
   riskBriefService.invalidate(date);
+  // /api/yesterday-review kept answering from its own caches after a re-sync — worst
+  // of them the static batch->SKU ownership map, which never expired on its own.
+  yesterdayReviewService.invalidate(date);
 };
 
 const router = Router();

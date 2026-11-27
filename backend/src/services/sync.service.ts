@@ -1,9 +1,8 @@
-import fs from 'fs';
 import fsp from 'fs/promises';
 import path from 'path';
 import { databaseService, TmsPlanningItem } from './database.service.js';
 import { s3ApiService } from './s3-api.service.js';
-import { fetchSapDataByVbeln, SapItem } from './sap-api.service.js';
+import { fetchSapDataByVbeln, SapItem, SapFetchStats } from './sap-api.service.js';
 import { CalculationService } from './calculation.service.js';
 import { RawPickingItem } from '../types/backend.types.js';
 import { config } from '../config/config.js';
@@ -11,6 +10,7 @@ import { trendService } from './trend.service.js';
 import { eventsService } from './events.service.js';
 import { createLogger } from '../utils/logger.js';
 import { normalizeDateParam } from '../utils/date.js';
+import { existsAsync } from '../utils/fs.js';
 import { withTimeout } from '../utils/promise.js';
 import { NO_PLAN_BATCH, NO_PLAN_BATCH_LEGACY, isPlannedBatchCode } from '../utils/batch-labels.js';
 
@@ -352,7 +352,9 @@ export class SyncService {
     // -------------------------------------------------------------------------
     // ตรวจสอบไฟล์ .json แคช: ถ้ามีไฟล์ของวันที่ดึงแล้ว และไม่ได้ระบุ force=true ให้ใช้ข้อมูลในไฟล์ทันที ไม่ต้องดึงใหม่
     // -------------------------------------------------------------------------
-    if (!force && fs.existsSync(snapshotPath)) {
+    // existsAsync, not fs.existsSync: snapshotPath is on `data/`, which sits on a
+    // network share here, and this check runs on the request path.
+    if (!force && await existsAsync(snapshotPath)) {
       try {
         const fileContent = await fsp.readFile(snapshotPath, 'utf8');
         const parsed = JSON.parse(fileContent);
@@ -490,8 +492,16 @@ export class SyncService {
     // calls in a single event-loop turn, which froze /api/health and every other
     // user for the whole scan (the "event loop หน่วง" warning in server.ts).
     //
-    // Behaviour is identical to Array#find: the FIRST row that matches a key wins,
-    // because we only insert a key when it is not already present.
+    // NOTE - this pairs rows ONE-TO-ONE, it is not like Array#find. A bucket holds
+    // every SQL row for its key and the loop below CONSUMES the row it just matched
+    // (`sqlList.splice(...)`), so two S3 rows sharing a (SO, DO, SKU) need two SQL
+    // rows. An earlier comment here claimed "identical to Array#find, the first row
+    // always wins", which is wrong in both clauses and hid a real consequence: once a
+    // bucket drains, the surplus S3 row falls into the else-branch and is filed under
+    // plan_out_DHL - reported as "ข้อมูลนอกเหนือจากระบบ TMS" although TMS did have a
+    // row for that key. Whether one-to-one pairing is the intended business rule is an
+    // open question (it moves rows between the TMS and Non-TMS views), so the behaviour
+    // was deliberately NOT changed here - this paragraph only states what the code does.
     // NUL (\u0000) separates the fields: it cannot appear in SO/DO/SKU text, so
     // two different (SO, DO, SKU) triples can never collide into one key.
     const sqlIndex = new Map<string, TmsPlanningItem[]>();
@@ -594,19 +604,38 @@ export class SyncService {
     let sapdata: SapItem[] = [];
     let sapSuccess = false;
     let sapError: string | undefined;
+    // SAP-FAIL-COUNT: per-DO HTTP errors/timeouts collapse to "no rows", which looked
+    // exactly like "this DO was never picked". A force re-sync while SAP was degraded
+    // therefore rewrote a good snapshot with PENDING rows and threw away the real
+    // picked batches. The counter lets the write step below recognise a bad run
+    // (same idea as sqlBlipPoisoned for MS SQL).
+    const sapStats: SapFetchStats = { failedDOs: 0 };
 
     const targetDOs = sapLimit && sapLimit > 0 ? allUniqueDOs.slice(0, sapLimit) : allUniqueDOs;
+    // SAP-LIMIT-FIX: ?sapLimit=N is a debug knob that queries only the first N DOs.
+    // The truncated answer used to be written to snapshots/<date>.json anyway, so the
+    // partial day was then served to every normal reader out of the cache branch.
+    const sapTruncated = targetDOs.length < allUniqueDOs.length;
 
     if (targetDOs.length > 0) {
       try {
-        sapdata = await fetchSapDataByVbeln(targetDOs, cleanDate, 2);
+        sapdata = await fetchSapDataByVbeln(targetDOs, cleanDate, 2, sapStats);
         sapSuccess = true;
         log.info(`[OK] sapdata: จัดเก็บข้อมูลที่ตัดซ้ำแล้วสำเร็จ ${sapdata.length} รายการ (จาก ${targetDOs.length} DOs)`);
+        if (sapStats.failedDOs > 0) {
+          log.warn(`[SAP DEGRADED] ดึง SAP ไม่สำเร็จ ${sapStats.failedDOs}/${targetDOs.length} DOs — จะไม่เขียนทับ snapshot เดิม`);
+        }
       } catch (err: any) {
         sapError = err.message;
+        // the whole call failed: treat every DO in range as unreadable
+        sapStats.failedDOs = targetDOs.length;
         log.error(`[ERROR] sapdata: เกิดข้อผิดพลาดในการดึง SAP Fiori: ${err.message}`);
       }
     } else {
+      // EMPTY-DAY-FIX: nothing to ask SAP about is a successful SAP step. Leaving it
+      // false kept `s3Success && mssqlSuccess && sapSuccess` false forever, so a truly
+      // empty day was never cached and every tab switch re-hit S3 + MSSQL.
+      sapSuccess = true;
       log.info(`sapdata: ไม่มีรายการ DO จาก data_fillDB หรือ plan_out_DHL จึงข้ามการดึง SAP`);
     }
 
@@ -618,13 +647,40 @@ export class SyncService {
     let data_snapshot: DataSnapshotItem[] = [];
     let OUT_DHL: DataSnapshotItem[] = [];
 
+    // PERF-FIX: same shape as the sqlIndex in step 3 (see the event-loop note there).
+    // Steps 5.1 and 5.2 each ran `sapdata.filter(...)` once PER planning row, i.e.
+    // O(data_fillDB x sapdata) executed synchronously inside the request - the exact
+    // pattern that used to freeze /api/health and every other user mid-sync.
+    //
+    // The index key covers only the two EQUALITY terms. isItemEqual() is deliberately
+    // left as a bucket filter because it is not hashable: an empty ITEM on either side
+    // matches anything, and "010" matches "10" numerically. A DO only ever carries a
+    // handful of SAP rows, so that residual scan is negligible.
+    //
+    // Behaviour is identical to the old full-array filter: the predicate is a
+    // conjunction, so narrowing the scan to rows that already match Vbeln + Material
+    // only removes rows that would have failed the item test anyway. Insertion order
+    // is preserved (buckets are filled in sapdata order), which matters because
+    // matchedSapList feeds resolveBatchPlan().
+    const sapIndex = new Map<string, SapItem[]>();
+    for (const s of sapdata) {
+      const key = `${cleanString(s.Vbeln)}\u0000${cleanString(s.Material).toUpperCase()}`;
+      const bucket = sapIndex.get(key);
+      if (bucket) bucket.push(s);
+      else sapIndex.set(key, [s]);
+    }
+    const findSapMatches = (DO: string, Material: string, ITEM: any): SapItem[] => {
+      // \u0000 separator: the same rule as sqlIndex in step 3 - it cannot appear in
+      // a DO or a SKU, so two different (DO, Material) pairs can never collide into
+      // one key (a space, a pipe, or "0000" would not give that guarantee).
+      const bucket = sapIndex.get(`${DO}\u0000${Material.toUpperCase()}`);
+      if (!bucket) return [];
+      return bucket.filter(s => isItemEqual(ITEM, s.ReferenceSDDocumentItem));
+    };
+
     // 5.1 สร้าง data_snapshot สำหรับ DHL
     for (const fill of data_fillDB) {
-      const matchedSapList = sapdata.filter(
-        s => cleanString(s.Vbeln) === fill.DO &&
-             cleanString(s.Material).toUpperCase() === fill.Material.toUpperCase() &&
-             isItemEqual(fill.ITEM, s.ReferenceSDDocumentItem)
-      );
+      const matchedSapList = findSapMatches(fill.DO, fill.Material, fill.ITEM);
 
       if (matchedSapList.length > 0) {
         for (const sap of matchedSapList) {
@@ -726,11 +782,7 @@ export class SyncService {
 
     // 5.2 สร้าง OUT_DHL (ถ้า นำ DO ไปดึงใน SAP แล้วพบว่ามีข้อมูล ให้จัดเก็บที่ตัวแปรชื่อ OUT_DHL)
     for (const outItem of plan_out_DHL) {
-      const matchedSapList = sapdata.filter(
-        s => cleanString(s.Vbeln) === outItem.DO &&
-             cleanString(s.Material).toUpperCase() === outItem.Material.toUpperCase() &&
-             isItemEqual(outItem.ITEM, s.ReferenceSDDocumentItem)
-      );
+      const matchedSapList = findSapMatches(outItem.DO, outItem.Material, outItem.ITEM);
 
       if (matchedSapList.length > 0) {
         for (const sap of matchedSapList) {
@@ -803,12 +855,23 @@ export class SyncService {
     if (sqlBlipPoisoned) {
       isDataChanged = false;
       log.warn(`[SKIP WRITE] MS SQL down while S3 had ${plan_batch.length} rows - snapshot NOT saved (would misclassify TMS rows as Non-TMS)`);
+    } else if (sapStats.failedDOs > 0) {
+      // SAP-FAIL-COUNT (see step 4): rows whose SAP read failed carry no batch at all,
+      // so saving would reclassify real picked batches as PENDING. Keeping the previous
+      // snapshot is strictly better - the 30-min scheduler retries the same date.
+      isDataChanged = false;
+      log.warn(`[SKIP WRITE] SAP ไม่สำเร็จ ${sapStats.failedDOs} DOs - snapshot NOT saved (would overwrite picked batches with PENDING)`);
+    } else if (sapTruncated) {
+      // SAP-LIMIT-FIX: a sapLimit run is deliberately incomplete; persisting it would
+      // serve half a day to every later reader out of the snapshot cache.
+      isDataChanged = false;
+      log.warn(`[SKIP WRITE] sapLimit ใช้ queries ${targetDOs.length}/${allUniqueDOs.length} DOs - snapshot NOT saved (incomplete run)`);
     } else if (data_snapshot.length > 0 || OUT_DHL.length > 0) {
       const snapshotData = [data_snapshot, OUT_DHL];
       const newJson = JSON.stringify(snapshotData, null, 2);
 
       try {
-        if (fs.existsSync(snapshotPath)) {
+        if (await existsAsync(snapshotPath)) {
           const oldJson = await fsp.readFile(snapshotPath, 'utf8');
           if (oldJson === newJson) {
             isDataChanged = false;

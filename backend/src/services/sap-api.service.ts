@@ -32,17 +32,30 @@ function safeVbeln(vbeln: string): string | null {
 }
 
 /**
+ * SAP-FAIL-COUNT: how many DOs could not be read, so the caller can tell
+ * "SAP answered and this DO genuinely has no rows" apart from "SAP call failed".
+ * Both look identical in the returned array (the failed DO contributes no rows),
+ * which is what let a degraded SAP run overwrite a good snapshot.
+ */
+export interface SapFetchStats {
+  failedDOs: number;
+}
+
+/**
  * ดึงขอมูลจาก SAP Fiori (ZI_PICKANDLOAD06A) ตาม Vbeln (DO) ทีละ 1 DO แบบ workQueue ขนานตาม concurrency
  * พร้อมตัดขอมูลที่ซ้ำออก (ReferenceSDDocument,Vbeln,DistributionChannel,ActualDeliveryQuantity,
  * RegionName,Material,ReferenceSDDocumentItem,Batch)
  *
  * STAB-FIX: แตละ request ตองตอบภายใน config.sap.timeout (default 30s) + retry 2 ครั้ง
  * เดิมใช fetch() ธรรมดานตอง micro 30s ทาให request คางถาวร + socket สะสม (leak) ถา SAP โหลดชา
+ *
+ * @param stats optional out-param, filled with the per-DO failure count (see SapFetchStats)
  */
 export async function fetchSapDataByVbeln(
   uniqueVbelnList: string[],
   dateStr: string,
-  concurrencyLimit?: number
+  concurrencyLimit?: number,
+  stats?: SapFetchStats
 ): Promise<SapItem[]> {
   const baseUrl = config.sap.baseUrl + '/' + config.sap.entitySet;
   const username = config.sap.username;
@@ -66,6 +79,16 @@ export async function fetchSapDataByVbeln(
   let currentIndex = 0;
   const startTime = Date.now();
   let skippedInvalid = 0;
+  // SAP-FAIL-COUNT: keep the count in the caller's out-param, not in a private
+  // local. It used to be a local that was never copied out, so sync.service's
+  // `if (sapStats.failedDOs > 0)` write-guard only ever fired when the WHOLE call
+  // threw - a partially degraded SAP run (the exact case the guard exists for)
+  // slipped through and overwrote a good snapshot with PENDING rows.
+  let failedDOs = stats ? stats.failedDOs : 0;
+  const countFailedDO = () => {
+    failedDOs++;
+    if (stats) stats.failedDOs = failedDOs;
+  };
 
   async function fetchWorker(workerId: number): Promise<void> {
     while (currentIndex < uniqueVbelnList.length) {
@@ -102,6 +125,7 @@ export async function fetchSapDataByVbeln(
         if (!response.ok) {
           const errText = await response.text().catch(() => '');
           log.error(`(ท่อ ${workerId}) ${seq} SAP Error (HTTP ${response.status}): ${errText.slice(0, 200)}`);
+          countFailedDO();
           rawResults[i] = [];
           continue;
         }
@@ -115,6 +139,10 @@ export async function fetchSapDataByVbeln(
       } catch (err: any) {
         // timeout/failed retry => store [] and keep the pipeline running (graceful degradation)
         log.error(`(ท่อ ${workerId}) ${seq} ผิดพลาด: ${err.message}`);
+        // A timeout is the failure mode this counter most needs to catch: SAP hung,
+        // we gave up after the retries, and the DO contributes no rows - which looks
+        // exactly like "never picked" unless it is counted.
+        countFailedDO();
         rawResults[i] = [];
       }
     }
@@ -161,7 +189,8 @@ export async function fetchSapDataByVbeln(
   log.info(
     `ดึงขอมูลจาก SAP ครบทั้งหมด ${uniqueVbelnList.length} DOs เรียบรอย — ` +
     `ดิบ ${flatRawItems.length} แถว, หลังตัดซ้ำ ${sapdata.length} แถว ` +
-    `(ตัดออก ${flatRawItems.length - sapdata.length}, ข้าม Vbeln ผิดรูแบบ ${skippedInvalid}), ` +
+    `(ตัดออก ${flatRawItems.length - sapdata.length}, ข้าม Vbeln ผิดรูแบบ ${skippedInvalid}, ` +
+    `ดึงไม่สำเร็จ ${failedDOs} DOs), ` +
     `เวลารวม ${totalDuration} วินาที`
   );
 

@@ -4,7 +4,7 @@ import { CalculationService } from '../services/calculation.service.js';
 import { databaseService } from '../services/database.service.js';
 import { syncService } from '../services/sync.service.js';
 import { trendService } from '../services/trend.service.js';
-import { ExcelExportService } from '../services/excel-export.service.js';
+import { ExcelExportService, sanitizeMismatchReasons } from '../services/excel-export.service.js';
 import { eventsService } from '../services/events.service.js';
 import { getTodayDateStr, tryNormalizeDate } from '../utils/date.js';
 import { createLogger } from '../utils/logger.js';
@@ -22,6 +22,23 @@ function requestedDate(req: Request): string {
 /** Same date reduced to YYYY-MM-DD (the route guard already rejected malformed input). */
 function toPlainDate(dateParam: string): string {
   return tryNormalizeDate(dateParam) || getTodayDateStr();
+}
+
+/**
+ * SHAPE-FIX: `reasons` used to be handed to the export/save path exactly as the browser
+ * sent it. Returns the payload reduced to the single shape every reader assumes, or
+ * undefined when the request carries nothing usable — undefined matters to the export
+ * endpoints, which read a *supplied* object as "save this and use it instead of the file
+ * on disk", so a malformed payload would have overwritten the date's saved notes with {}.
+ */
+function reasonsFromBody(req: Request): Record<string, Record<string, string>> | undefined {
+  const raw = (req.body as any)?.reasons;
+  if (raw === undefined || raw === null) return undefined;
+  if (typeof raw !== 'object' || Array.isArray(raw)) return undefined;
+  const clean = sanitizeMismatchReasons(raw);
+  // records were sent but none survived validation -> treat as "no reasons supplied"
+  if (Object.keys(raw).length > 0 && Object.keys(clean).length === 0) return undefined;
+  return clean;
 }
 
 export class DashboardController {
@@ -180,7 +197,7 @@ export class DashboardController {
     try {
       const dateParam = (req.body && req.body.date) ? req.body.date : requestedDate(req);
       const cleanDate = toPlainDate(dateParam);
-      const customReasons = req.body && req.body.reasons ? req.body.reasons : undefined;
+      const customReasons = reasonsFromBody(req);
 
       log.info(`Requesting Excel export for date: ${cleanDate}${customReasons ? ` with ${Object.keys(customReasons).length} reasons` : ''}`);
       const result = await this.excelExportService.generateDashboardExcel(cleanDate, customReasons);
@@ -242,7 +259,7 @@ export class DashboardController {
     try {
       const dateParam = (req.body && req.body.date) ? req.body.date : requestedDate(req);
       const cleanDate = toPlainDate(dateParam);
-      const customReasons = req.body && req.body.reasons ? req.body.reasons : undefined;
+      const customReasons = reasonsFromBody(req);
 
       log.info(`Requesting Non-TMS Excel export for date: ${cleanDate}${customReasons ? ` with ${Object.keys(customReasons).length} reasons` : ''}`);
       const result = await this.excelExportService.generateOutDhlDashboardExcel(cleanDate, customReasons);
@@ -291,8 +308,33 @@ export class DashboardController {
     try {
       const dateParam = req.body?.date ? req.body.date : requestedDate(req);
       const cleanDate = toPlainDate(dateParam);
-      const reasons = req.body?.reasons || {};
-      await this.excelExportService.saveReasonsToDisk(cleanDate, reasons);
+      const rawReasons = (req.body as any)?.reasons;
+      const isArrayOrPrimitive = rawReasons === undefined || rawReasons === null
+        ? false
+        : (typeof rawReasons !== 'object' || Array.isArray(rawReasons));
+      const reasons = sanitizeMismatchReasons(rawReasons);
+      const sentCount = isArrayOrPrimitive ? 0 : Object.keys(rawReasons as object).length;
+      if (isArrayOrPrimitive || (sentCount > 0 && Object.keys(reasons).length === 0)) {
+        // 400 instead of persisting: writing the sanitized {} here would erase the notes
+        // already saved for this date, which is worse than rejecting the request.
+        res.status(400).json({
+          success: false,
+          error: 'รูปแบบ reasons ไม่ถูกต้อง — ต้องเป็น { "<DO>|<material>|<item>": { reasonId, reasonLabel, customText, updatedAt } }',
+        });
+        return;
+      }
+      const saved = await this.excelExportService.saveReasonsToDisk(cleanDate, reasons);
+      if (!saved) {
+        // Answering success here is what made a silent write failure look like a saved
+        // note: the browser replaced its copy, the SSE broadcast told every other
+        // operator the same, and the data was simply not there. No broadcast either —
+        // peers must keep showing what is actually on disk.
+        res.status(500).json({
+          success: false,
+          error: `บันทึกสาเหตุลงดิสก์ไม่สำเร็จ (${cleanDate}) — ข้อมูลยังไม่ได้เก็บ กรุณาลองใหม่`,
+        });
+        return;
+      }
       eventsService.broadcastReasonsUpdate(cleanDate, reasons);
       res.json({
         success: true,
