@@ -146,7 +146,10 @@ export class RiskBriefComponent {
 
   constructor() {
     // โหลดตอนเปิดหน้า (ใช้ snapshot cache ของ backend — ไม่ถล่ม SAP/S3)
-    this.risk.load();
+    // DATE-FIX: load() without an argument makes the backend answer for ITS today, so
+    // opening this page after picking another date showed today's brief while every
+    // other page showed the selected date. reload() already passed the date correctly.
+    this.risk.load(this.dateService.isoDate());
   }
 
   reload(): void {

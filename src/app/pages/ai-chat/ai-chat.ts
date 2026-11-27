@@ -100,18 +100,24 @@ export function parseMarkdownToHtml(markdown: string): string {
     }
 
     // Headings
+    // XSS-FIX: every text run coming out of the model is escaped before it is wrapped
+    // in a tag. escapeHtml() was only applied to fenced/inline code, so a reply (or a
+    // warehouse field the reply quotes) containing raw markup reached [innerHTML] as
+    // live markup, relying on Angular's sanitizer being the only thing in between.
+    // Escaping first is safe for markdown here: `*`/`_` emphasis markers survive
+    // escapeHtml untouched, so the bold/italic pass further down still applies.
     if (/^###\s+(.*)/.test(trimmed)) {
-      output.push(`<h4 class="chat-h3">${trimmed.replace(/^###\s+/, '')}</h4>`);
+      output.push(`<h4 class="chat-h3">${escapeHtml(trimmed.replace(/^###\s+/, ''))}</h4>`);
       i++;
       continue;
     }
     if (/^##\s+(.*)/.test(trimmed)) {
-      output.push(`<h3 class="chat-h2">${trimmed.replace(/^##\s+/, '')}</h3>`);
+      output.push(`<h3 class="chat-h2">${escapeHtml(trimmed.replace(/^##\s+/, ''))}</h3>`);
       i++;
       continue;
     }
     if (/^#\s+(.*)/.test(trimmed)) {
-      output.push(`<h2 class="chat-h1">${trimmed.replace(/^#\s+/, '')}</h2>`);
+      output.push(`<h2 class="chat-h1">${escapeHtml(trimmed.replace(/^#\s+/, ''))}</h2>`);
       i++;
       continue;
     }
@@ -147,7 +153,7 @@ export function parseMarkdownToHtml(markdown: string): string {
         let tableHtml = '<div class="chat-table-wrapper"><table class="chat-table"><thead><tr>';
         headers.forEach((h, idx) => {
           const align = alignments[idx] || 'left';
-          tableHtml += `<th class="align-${align}">${h}</th>`;
+          tableHtml += `<th class="align-${align}">${escapeHtml(h)}</th>`;
         });
         tableHtml += '</tr></thead><tbody>';
 
@@ -157,7 +163,7 @@ export function parseMarkdownToHtml(markdown: string): string {
           headers.forEach((_, idx) => {
             const val = cells[idx] !== undefined ? cells[idx] : '';
             const align = alignments[idx] || 'left';
-            tableHtml += `<td class="align-${align}">${val}</td>`;
+            tableHtml += `<td class="align-${align}">${escapeHtml(val)}</td>`;
           });
           tableHtml += '</tr>';
         });
@@ -173,7 +179,7 @@ export function parseMarkdownToHtml(markdown: string): string {
       let listHtml = '<ul class="chat-ul">';
       while (i < lines.length && /^[-*•]\s+(.*)/.test(lines[i].trim())) {
         const itemContent = lines[i].trim().replace(/^[-*•]\s+/, '');
-        listHtml += `<li class="chat-li">${itemContent}</li>`;
+        listHtml += `<li class="chat-li">${escapeHtml(itemContent)}</li>`;
         i++;
       }
       listHtml += '</ul>';
@@ -186,7 +192,7 @@ export function parseMarkdownToHtml(markdown: string): string {
       let listHtml = '<ol class="chat-ol">';
       while (i < lines.length && /^\d+\.\s+(.*)/.test(lines[i].trim())) {
         const itemContent = lines[i].trim().replace(/^\d+\.\s+/, '');
-        listHtml += `<li class="chat-li">${itemContent}</li>`;
+        listHtml += `<li class="chat-li">${escapeHtml(itemContent)}</li>`;
         i++;
       }
       listHtml += '</ol>';
@@ -197,13 +203,13 @@ export function parseMarkdownToHtml(markdown: string): string {
     // Blockquote
     if (trimmed.startsWith('>')) {
       const qText = trimmed.replace(/^>\s*/, '');
-      output.push(`<blockquote class="chat-quote">${qText}</blockquote>`);
+      output.push(`<blockquote class="chat-quote">${escapeHtml(qText)}</blockquote>`);
       i++;
       continue;
     }
 
     // Normal paragraph
-    output.push(`<p class="chat-p">${trimmed}</p>`);
+    output.push(`<p class="chat-p">${escapeHtml(trimmed)}</p>`);
     i++;
   }
 
@@ -213,12 +219,19 @@ export function parseMarkdownToHtml(markdown: string): string {
   finalHtml = finalHtml.replace(/\*\*(.*?)\*\*/g, '<strong class="chat-bold">$1</strong>');
   finalHtml = finalHtml.replace(/(?<!\*)\*([^*]+)\*(?!\*)/g, '<em class="chat-em">$1</em>');
 
-  // Restore placeholders
+  // Restore placeholders.
+  // DOLLAR-FIX: the replacer is passed as a FUNCTION on purpose. String.replace treats
+  // "$&", "$`", "$'", "$1" and "$$" in a *string* replacement as special patterns, and
+  // these blocks hold user/model content verbatim (escapeHtml leaves "$" alone), so an
+  // answer containing e.g. sed 's/foo/$&x/' used to expand $& into the whole matched
+  // placeholder — the chat bubble showed "@@CODE_BLOCK_0@@" fragments instead of the
+  // code. A function replacer inserts the return value literally. (Cosmetic only: the
+  // content is already HTML-escaped, so this was never an XSS path.)
   codeBlocks.forEach((block, idx) => {
-    finalHtml = finalHtml.replace(`@@CODE_BLOCK_${idx}@@`, block);
+    finalHtml = finalHtml.replace(`@@CODE_BLOCK_${idx}@@`, () => block);
   });
   inlineCodes.forEach((badge, idx) => {
-    finalHtml = finalHtml.replace(`@@INLINE_CODE_${idx}@@`, badge);
+    finalHtml = finalHtml.replace(`@@INLINE_CODE_${idx}@@`, () => badge);
   });
 
   return finalHtml;
@@ -241,55 +254,44 @@ export class AiChatComponent implements OnInit, AfterViewChecked {
   // Form State Signals
   readonly userInput = signal<string>('');
   readonly isTyping = this.chatHistory.isTyping;
-  readonly showSettings = signal<boolean>(false);
   readonly copyAllSuccess = signal<boolean>(false);
 
-  // Settings / API Config Signals (Default from backend/.env: Base_URL, Model, ApiKey)
   // NOTE (privacy): ไม่แสดง/ไม่เก็บชื่อ model จริงในฝั่ง browser — ค่าจริงอยู่ใน
   // backend/.env เท่านั้น; เว้นว่างไว้ = backend ใช้ค่าจาก .env เอง
-  readonly envBaseUrl = signal<string>('http://192.168.11.133:8000/v1');
-  readonly envModel = signal<string>('');
-  readonly apiEndpoint = signal<string>('http://192.168.11.133:8000/v1');
+  //
+  // DEAD-CODE-CLEANUP: the rest of the old "settings" cluster (showSettings,
+  // apiEndpoint, apiKey, customSystemPrompt, showApiKey, envBaseUrl, envModel) was
+  // removed. Nothing in ai-chat.html (or anywhere else in the repo) referenced any of
+  // them any more — the settings panel was taken out of the template earlier, and the
+  // security note in callAiApi() below already states that override config is gone, so
+  // every request uses Base_URL/Key/Model from backend/.env. Those signals were only
+  // written by ngOnInit and read by each other, and `apiKey` was being restored from
+  // localStorage on every chat open, which is exactly what the privacy note above
+  // says must not happen. selectedModel stays: the template binds it and its value is
+  // actually sent in the request payload.
   readonly selectedModel = signal<string>('');
-  readonly apiKey = signal<string>('');
-  readonly customSystemPrompt = signal<string>(
-    'คุณคือผู้ช่วย AI อัจฉริยะสำหรับระบบ Plan Batch to Picking และระบบคลังสินค้า APF Group ตอบคำถามให้ชัดเจน กระชับ ตรงประเด็น'
-  );
-  readonly showApiKey = signal<boolean>(false);
 
   // Conversation history signal (Synced with AiChatHistoryService & localStorage)
   readonly messages = this.chatHistory.messages;
 
   private shouldScrollBottom = false;
 
-  async ngOnInit(): Promise<void> {
+  ngOnInit(): void {
     if (this.messages().length > 0) {
       this.shouldScrollBottom = true;
     }
 
+    // DEAD-CODE-CLEANUP: ngOnInit used to fetch GET /api/ai/config and restore
+    // ai_chat_api_key / ai_chat_api_endpoint from localStorage purely to refill the
+    // settings signals listed above — which no longer exist and were never sent on a
+    // request. Both are gone, so opening the chat page no longer makes a config
+    // request and no longer reads an API key back off disk.
+    // The removeItem calls stay: they clear values that older builds of this page did
+    // store (and did send), so a leftover key on a shared warehouse PC gets erased the
+    // first time someone opens the chat after this deploy instead of lingering forever.
     try {
-      const configUrl = getApiUrl('/ai/config');
-      const res = await fetch(configUrl);
-      if (res.ok) {
-        const data = await res.json();
-        if (data.baseUrl) {
-          this.envBaseUrl.set(data.baseUrl);
-          if (!localStorage.getItem('ai_chat_api_endpoint')) {
-            this.apiEndpoint.set(data.baseUrl);
-          }
-        }
-        // (privacy) ไม่ดึงชื่อ model จริงมาแสดงใน browser — ปล่อยว่าง ให้ backend
-        // ใช้ Model จาก .env เอง เว้นแต่ผู้ใช้พิมพ์ override เองในหน้าตั้งค่า
-      }
-    } catch (e) {
-      console.warn('Could not load AI config from backend, using default .env fallback:', e);
-    }
-
-    try {
-      const savedKey = localStorage.getItem('ai_chat_api_key');
-      const savedEndpoint = localStorage.getItem('ai_chat_api_endpoint');
-      if (savedKey) this.apiKey.set(savedKey);
-      if (savedEndpoint) this.apiEndpoint.set(savedEndpoint);
+      localStorage.removeItem('ai_chat_api_key');
+      localStorage.removeItem('ai_chat_api_endpoint');
       // (privacy) ล้างชื่อ model ที่เวอร์ชันเก่าเคยเก็บไว้ในเครื่อง — ไม่ restore อีก
       localStorage.removeItem('ai_chat_selected_model');
     } catch (e) {
@@ -430,11 +432,18 @@ export class AiChatComponent implements OnInit, AfterViewChecked {
     this.chatHistory.clear();
   }
 
+  // ZONELESS-FIX: `messages` is a signal whose identity only changes when a message is
+  // added/cleared, and nothing in this app runs zone.js — mutating msg.copied in place
+  // (and in a promise callback) triggered no change detection, so the button never
+  // visibly changed. A signal read in the template is what makes the label flip.
+  readonly copiedMsgId = signal<string | null>(null);
+
   copyMessage(msg: ChatMessage): void {
     navigator.clipboard.writeText(msg.text).then(() => {
-      msg.copied = true;
+      this.copiedMsgId.set(msg.id);
       setTimeout(() => {
-        msg.copied = false;
+        // only clear if the same message is still flagged (a second click wins)
+        if (this.copiedMsgId() === msg.id) this.copiedMsgId.set(null);
       }, 2000);
     });
   }
@@ -450,30 +459,6 @@ export class AiChatComponent implements OnInit, AfterViewChecked {
         this.copyAllSuccess.set(false);
       }, 2500);
     });
-  }
-
-  saveSettings(): void {
-    try {
-      localStorage.setItem('ai_chat_api_key', this.apiKey().trim());
-      localStorage.setItem('ai_chat_api_endpoint', this.apiEndpoint().trim());
-      localStorage.setItem('ai_chat_selected_model', this.selectedModel().trim());
-      this.showSettings.set(false);
-    } catch (e) {
-      console.error('Failed to save settings to localStorage:', e);
-    }
-  }
-
-  resetToEnvDefaults(): void {
-    try {
-      localStorage.removeItem('ai_chat_api_key');
-      localStorage.removeItem('ai_chat_api_endpoint');
-      localStorage.removeItem('ai_chat_selected_model');
-      this.apiEndpoint.set(this.envBaseUrl());
-      this.selectedModel.set(this.envModel());
-      this.apiKey.set('');
-    } catch (e) {
-      console.error('Failed to reset to env defaults:', e);
-    }
   }
 
   formatMessage(text: string): string {

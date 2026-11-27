@@ -30,19 +30,10 @@ export interface MismatchReasonRecord {
   updatedAt?: string;
 }
 
-import {
-  type MismatchReasonOption,
-  REASON_LABEL_MAP,
-  cleanReasonLabel,
-  MISMATCH_REASON_OPTIONS,
-} from '../../constants/mismatch-reasons';
-
-export {
-  type MismatchReasonOption,
-  REASON_LABEL_MAP,
-  cleanReasonLabel,
-  MISMATCH_REASON_OPTIONS,
-};
+// DEAD-CODE: this module used to import REASON_LABEL_MAP + MismatchReasonOption only to
+// re-export them, and nothing in src imports from './so-batches' (verified by grep) -
+// consumers take these from ../../constants/mismatch-reasons directly.
+import { cleanReasonLabel, MISMATCH_REASON_OPTIONS } from '../../constants/mismatch-reasons';
 
 export interface SkuBatchItem {
   so: string;
@@ -347,7 +338,11 @@ export class SoBatchesComponent implements OnInit {
     }
   }
 
-  onCardClick(sku: { do: string; material: string; item?: string }, reasonId: string, reasonLabel: string, event: Event): void {
+  // DEAD-CODE-CLEANUP: reasonLabel was dropped from this signature because the body
+  // never read it — this handler only decides whether to collapse the option list.
+  // Saving the label is setSkuReason()'s job, which takes it separately and is bound to
+  // the same option row (its (change) handler), so nothing downstream lost the value.
+  onCardClick(sku: { do: string; material: string; item?: string }, reasonId: string, event: Event): void {
     const target = event.target as HTMLElement;
     if (target.tagName && target.tagName.toLowerCase() === 'input') {
       return;
@@ -421,6 +416,9 @@ export class SoBatchesComponent implements OnInit {
     // ซิงค์สาเหตุจากระบบ Backend โดยให้ Backend เป็น Single Source of Truth 100%
     this.http.get<any>(getApiUrl('/mismatch-reasons', { date: cleanDate })).subscribe({
       next: (res) => {
+        // RACE-FIX: an answer for the previous date used to overwrite the reasons of the
+        // date the user switched to (the guard the main page fetch has was missing here).
+        if (this.dateService.isoDate() !== cleanDate) return;
         if (res && res.success) {
           const serverReasons = res.reasons || {};
           this.mismatchReasons.set(serverReasons);

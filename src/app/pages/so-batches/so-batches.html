@@ -692,7 +692,7 @@
                                     @for (opt of mismatchReasonOptions; track opt.id) {
                                       <label class="expand-radio-card" 
                                              [class.is-selected]="getSkuReason(sku).reasonId === opt.id"
-                                             (click)="onCardClick(sku, opt.id, opt.label, $event)">
+                                             (click)="onCardClick(sku, opt.id, $event)">
                                         <input 
                                           type="radio" 
                                           class="expand-radio-input"

@@ -100,7 +100,10 @@
 
           <div class="content-col">
             <div class="meta-row">
-              <span class="sender-name">{{ msg.sender === 'user' ? 'คุณ' : 'AI (' + selectedModel() + ')' }}</span>
+              <!-- selectedModel is deliberately kept empty (the UI never shows or stores which
+                   internal model answers), so the old unconditional "(model)" suffix rendered
+                   as a bare "AI ()" on every assistant message. -->
+              <span class="sender-name">{{ msg.sender === 'user' ? 'คุณ' : (selectedModel() ? 'AI (' + selectedModel() + ')' : 'AI') }}</span>
               <span class="message-time">{{ msg.timestamp | date:'HH:mm' }} น.</span>
             </div>
 
@@ -118,13 +121,13 @@
                   type="button"
                   class="tool-btn"
                   (click)="copyMessage(msg)"
-                  [title]="msg.copied ? 'คัดลอกสำเร็จแล้ว' : 'คัดลอกข้อความนี้'"
+                  [title]="copiedMsgId() === msg.id ? 'คัดลอกสำเร็จแล้ว' : 'คัดลอกข้อความนี้'"
                 >
                   <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <rect width="14" height="14" x="8" y="8" rx="2" ry="2"/>
                     <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>
                   </svg>
-                  <span>{{ msg.copied ? 'คัดลอกแล้ว' : 'คัดลอก' }}</span>
+                  <span>{{ copiedMsgId() === msg.id ? 'คัดลอกแล้ว' : 'คัดลอก' }}</span>
                 </button>
               </div>
             }

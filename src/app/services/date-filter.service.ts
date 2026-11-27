@@ -1,4 +1,4 @@
-import { Injectable, inject, signal, computed } from '@angular/core';
+import { Injectable, inject, signal, computed, DestroyRef } from '@angular/core';
 import { getApiUrl } from '../config/api.config';
 import { RiskBriefService } from './risk-brief.service';
 
@@ -135,6 +135,19 @@ export class DateFilterService {
 
   constructor() {
     this.initLiveUpdateWatcher();
+
+    // TIMER-FIX: pollTimer/sseSource/toastClearTimer were created here and never
+    // released - the service is a root singleton so nothing ever called a teardown,
+    // and pollTimer was literally written-but-never-read. On a normal page load the
+    // browser cleans up at unload, so this stayed invisible; it is not invisible to
+    // a lazy route that recreates providers, to test harnesses, or to whatever else
+    // ever destroys this injector. DestroyRef is the signal-era equivalent of
+    // ngOnDestroy for an injectable.
+    inject(DestroyRef).onDestroy(() => {
+      if (this.pollTimer) { clearInterval(this.pollTimer); this.pollTimer = undefined; }
+      if (this.toastClearTimer) { clearTimeout(this.toastClearTimer); this.toastClearTimer = undefined; }
+      if (this.sseSource) { this.sseSource.close(); this.sseSource = undefined; }
+    });
   }
 
   private initLiveUpdateWatcher(): void {
@@ -164,7 +177,9 @@ export class DateFilterService {
           } else if (data && data.type === 'RISK_BRIEF_READY') {
             // Morning Risk Brief ของวันใหม่พร้อมแล้ว — โหลดเต็ม + เด้ง chip บน header
             // (backend push ครั้งเดียวต่อวัน ช่วงเช้า)
-            this.riskBrief.onRiskBriefReady();
+            // Pass the date on screen: called bare, the service asks the backend for
+            // ITS today and overwrites whatever date the operator was reading.
+            this.riskBrief.onRiskBriefReady(this.isoDate());
           } else if (data && data.type === 'MISMATCH_REASONS_UPDATED') {
             this.mismatchReasonsUpdated.set({ date: data.date, reasons: data.reasons });
           }
@@ -207,6 +222,14 @@ export class DateFilterService {
     fetch(url)
       .then(res => res.json())
       .then(data => {
+        // RACE-FIX: the request carries curDate, but setDate() resets
+        // lastKnownSnapshotMtime to 0 for the NEWLY selected date. If this response
+        // arrives after the user switched dates (slow backend + fast click), it used
+        // to seed the new date's baseline with the OLD date's mtime — and if the new
+        // file is older than that foreign value, the "file changed" test below can
+        // never pass again, silently disabling auto-refresh for the date on screen
+        // until its mtime happens to exceed it. Same guard the pages use.
+        if (this.isoDate() !== curDate) return;
         if (data && data.fileMtime) {
           if (this.lastKnownSnapshotMtime === 0) {
             this.lastKnownSnapshotMtime = data.fileMtime;

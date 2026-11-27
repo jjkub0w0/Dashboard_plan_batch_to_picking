@@ -177,7 +177,14 @@ export class DashboardComponent {
         if (currentSelected && currentSelected !== dateStr) return;
         this.dockTrips.set(res?.success ? res.trips || {} : {});
       },
-      error: () => this.dockTrips.set({}), // Dock API ล่ม = ซ่อน badge เฉยๆ ไม่กระทบตาราง
+      error: () => {
+        // RACE-FIX: the error path had no date guard while next: did, so a slow failing
+        // dock request for the previous date wiped the badges of the date the user had
+        // already switched to.
+        const currentSelected = this.dateService.isoDate();
+        if (currentSelected && currentSelected !== dateStr) return;
+        this.dockTrips.set({}); // Dock API ล่ม = ซ่อน badge เฉยๆ ไม่กระทบตาราง
+      },
     });
   }
 
@@ -724,6 +731,11 @@ export class DashboardComponent {
 
     this.http.get<any>(getApiUrl('/mismatch-reasons', { date: cleanDate })).subscribe({
       next: (res) => {
+        // RACE-FIX: this side-fetch can land after the user has switched dates; without
+        // the guard the previous date's reasons overwrote the new date's (wrong labels
+        // in the table + reason popover). Same guard the main fetch already uses.
+        const currentSelected = this.dateService.isoDate();
+        if (currentSelected && currentSelected !== cleanDate) return;
         if (res && res.success && res.reasons) {
           this.mismatchReasons.set(res.reasons);
           try {
@@ -830,7 +842,11 @@ export class DashboardComponent {
         this.currentData.set({ ...this.defaultMetrics });
         this.batchesList.set([]);
         this.mismatchDetailsList.set([]);
-        this.mismatchReasons.set({});
+        // This used to also do mismatchReasons.set({}) — but the reason map belongs to
+        // loadReasons(), which fires as its own independent /mismatch-reasons request.
+        // A hiccup on THIS request therefore wiped reasons that had loaded fine: the
+        // reason chips/labels vanished from the table for data that was still on the
+        // server, until a manual refresh. Its own error path handles its own signal.
         this.syncStatus.set(null);
         this.isFromCache.set(false);
         console.error(`[ERROR] [Frontend] เกิดข้อผิดพลาดในการดึงข้อมูลวันที่ "${cleanDate}":`, err);
