@@ -1,23 +1,11 @@
 import fsp from 'fs/promises';
 import { config } from '../config/config.js';
 import { createLogger } from '../utils/logger.js';
+import { existsAsync } from '../utils/fs.js';
 import { DataLoaderService } from './data-loader.service.js';
 import { CalculationService } from './calculation.service.js';
 
 const log = createLogger('trend-service');
-
-/**
- * fs.existsSync is synchronous: one slow stat (data/ often sits on a network
- * share) would block the event loop for every other in-flight request.
- */
-async function existsAsync(target: string): Promise<boolean> {
-  try {
-    await fsp.access(target);
-    return true;
-  } catch {
-    return false;
-  }
-}
 
 export interface DailyTrendItem {
   date: string;
@@ -91,6 +79,12 @@ export class TrendService {
   public clearCache(date?: string): void {
     this.cache = null;
     this.lastScannedTime = 0;
+    // CACHE-FIX: this service owns its OWN DataLoaderService (see constructor - the
+    // exported singleton is built with no arguments), so clearing only the derived
+    // tables left that loader holding the previously parsed rows for the date.
+    // scanSnapshots() then rebuilt "fresh" numbers from those stale rows, and
+    // /api/trends kept serving pre-sync figures for a re-synced date until restart.
+    this.dataLoader.clearCache(date);
     if (date) {
       this.dailyTrendCache.delete(date);
     } else {
