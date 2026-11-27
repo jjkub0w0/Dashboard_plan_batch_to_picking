@@ -204,7 +204,97 @@ export class SoBatchesComponent implements OnInit {
 
   hasSkuReason(sku: { do: string; material: string; item?: string }): boolean {
     const rec = this.getSkuReason(sku);
-    return Boolean(rec && rec.reasonId);
+    if (!rec || !rec.reasonId) return false;
+    if (rec.reasonId === 'QTY_MISMATCH' || rec.reasonId === 'OTHER') {
+      return Boolean(rec.customText && rec.customText.trim().length > 0);
+    }
+    return true;
+  }
+
+  getQtyMismatchText(sku: { do: string; material: string; item?: string }): string {
+    if (this.hasSkuReason(sku)) {
+      const rec = this.getSkuReason(sku);
+      const text = (rec.customText && rec.customText.trim()) || (rec.reasonLabel && rec.reasonLabel !== 'ตรงตามแนะนำแต่จำนวนไม่ตรง' ? rec.reasonLabel : '');
+      if (text) return text;
+    }
+    return 'ตรงตามแนะนำแต่จำนวนไม่ตรง';
+  }
+
+  saveQtyMismatchReason(sku: { do: string; material: string; item?: string }, val: string): void {
+    const key = this.getSkuKey(sku);
+
+    if (!val || !val.trim()) {
+      this.clearSkuReason(sku);
+      return;
+    }
+
+    const updated: MismatchReasonRecord = {
+      reasonId: 'QTY_MISMATCH',
+      reasonLabel: 'ตรงตามแนะนำแต่จำนวนไม่ตรง',
+      customText: val.trim(),
+      updatedAt: this.getBangkokIsoString(),
+    };
+
+    this.mismatchReasons.update(prev => {
+      const next = { ...prev, [key]: updated };
+      this.saveReasonsToStorage(next);
+      return next;
+    });
+  }
+
+  onQtyMismatchInput(sku: { do: string; material: string; item?: string }, event: Event): void {
+    const input = event.target as HTMLTextAreaElement | HTMLInputElement;
+    const val = input.value;
+    const key = this.getSkuKey(sku);
+
+    if (!val || !val.trim()) {
+      this.clearSkuReason(sku);
+      return;
+    }
+
+    const updated: MismatchReasonRecord = {
+      reasonId: 'QTY_MISMATCH',
+      reasonLabel: 'ตรงตามแนะนำแต่จำนวนไม่ตรง',
+      customText: val,
+      updatedAt: this.getBangkokIsoString(),
+    };
+
+    this.mismatchReasons.update(prev => {
+      const next = { ...prev, [key]: updated };
+      this.saveReasonsToStorage(next);
+      return next;
+    });
+  }
+
+  onQtyMismatchKeydown(sku: { do: string; material: string; item?: string }, event: KeyboardEvent): void {
+    if (event.key === 'Enter' && !event.shiftKey) {
+      if (event.isComposing) return;
+      event.preventDefault();
+      const input = event.target as HTMLTextAreaElement | HTMLInputElement;
+      const val = (input?.value || '').trim();
+      this.saveQtyMismatchReason(sku, val);
+      this.closeReasonExpand(sku);
+      input?.blur();
+    }
+  }
+
+  onQtyMismatchModalKeydown(sku: { do: string; material: string; item?: string }, event: KeyboardEvent): void {
+    if (event.key === 'Enter' && !event.shiftKey) {
+      if (event.isComposing) return;
+      event.preventDefault();
+      const input = event.target as HTMLTextAreaElement | HTMLInputElement;
+      const val = (input?.value || '').trim();
+      this.saveQtyMismatchReason(sku, val);
+      input?.blur();
+    }
+  }
+
+  confirmQtyMismatch(sku: { do: string; material: string; item?: string }): void {
+    const rec = this.getSkuReason(sku);
+    if (rec.customText) {
+      this.saveQtyMismatchReason(sku, rec.customText);
+    }
+    this.closeReasonExpand(sku);
   }
 
   clearSkuReason(sku: { do: string; material: string; item?: string }): void {
@@ -632,7 +722,9 @@ export class SoBatchesComponent implements OnInit {
       const reasonStr = reasonRec ? `${reasonRec.reasonLabel} ${reasonRec.customText || ''}` : '';
       const subStatusStr = (status === 'MISMATCH')
         ? (reasonRec?.reasonId ? 'เปลี่ยนล็อตแบบกรอกสาเหตุแล้ว กรอกสาเหตุแล้ว resolved' : 'เปลี่ยนล็อตแบบยังไม่กรอกสาเหตุ ยังไม่กรอกสาเหตุ unresolved')
-        : '';
+        : (status === 'QTY_MISMATCH')
+          ? (reasonRec?.customText?.trim() ? 'ตรงตามแนะนำแต่จำนวนไม่ตรง (กรอกสาเหตุแล้ว) กรอกสาเหตุแล้ว resolved' : 'ตรงตามแนะนำแต่จำนวนไม่ตรง (ยังไม่กรอกสาเหตุ) ยังไม่กรอกสาเหตุ unresolved')
+          : '';
       const searchStr = `${group.so} ${group.do} ${group.route} ${group.customer} ${group.material} ${itemTag} ${group.skuDescription} ${planBatchesStr} ${sapBatchesStr} ${statusText} ${subStatusStr} ${reasonStr}`.toLowerCase();
 
       result.push({

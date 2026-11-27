@@ -1082,7 +1082,7 @@
   .col-plan-batch { min-width: 200px; }
   .col-sap-batch { min-width: 160px; }
   .col-qty { width: 120px; min-width: 110px; }
-  .col-status { width: 200px; min-width: 180px; }
+  .col-status { width: auto; min-width: 260px; }
   .col-action { display: none; width: 44px; min-width: 44px; }
 
   .mobile-sku-desc {
@@ -1504,6 +1504,8 @@
     background: #fef3c7;
     color: #92400e;
     border: 1.5px solid #d97706;
+    white-space: normal;
+    word-break: break-word;
   }
 
   &.badge-mismatch {
@@ -2374,6 +2376,27 @@
       box-shadow: 0 2px 5px rgba(2, 132, 199, 0.25);
     }
   }
+
+  &.is-qty-mismatch {
+    background: #fef3c7 !important;
+    border-color: #fde68a !important;
+    color: #d97706 !important;
+    box-shadow: 0 1px 2px rgba(217, 119, 6, 0.08);
+
+    &:hover {
+      background: #fde68a !important;
+      color: #b45309 !important;
+      border-color: #fcd34d !important;
+      transform: scale(1.05);
+    }
+
+    &.is-expanded {
+      background: #d97706 !important;
+      color: #ffffff !important;
+      border-color: #b45309 !important;
+      box-shadow: 0 2px 5px rgba(217, 119, 6, 0.25);
+    }
+  }
 }
 
 .btn-badge-toggle {
@@ -2395,6 +2418,34 @@
     box-shadow: 0 2px 6px rgba(225, 29, 72, 0.2);
   }
 
+  &.badge-qty-mismatch {
+    background: #fef3c7;
+    color: #92400e;
+    border: 1.5px solid #d97706;
+    white-space: normal;
+    word-break: break-word;
+    text-align: left;
+    line-height: 1.35;
+    border-radius: 12px;
+    padding: 3px 10px;
+
+    span {
+      word-break: break-word;
+    }
+
+    &:hover {
+      background: #fde68a;
+      border-color: #f59e0b;
+    }
+
+    &.is-active {
+      background: #d97706;
+      color: #ffffff;
+      border-color: #b45309;
+      box-shadow: 0 2px 6px rgba(217, 119, 6, 0.2);
+    }
+  }
+
   &.badge-mismatch-resolved {
     &:hover {
       background: #bae6fd;
@@ -2412,6 +2463,7 @@
   .badge-triangle-icon {
     width: 10px;
     height: 10px;
+    flex-shrink: 0;
     transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1);
 
     &.is-expanded {
@@ -2423,30 +2475,34 @@
 .status-reason-chip {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  font-size: 0.6875rem;
+  gap: 5px;
+  font-size: 0.72rem;
+  line-height: 1.35;
   color: #be123c;
   background: #fff1f2;
   border: 1px solid #fecdd3;
-  border-radius: 4px;
-  padding: 1px 7px;
+  border-radius: 5px;
+  padding: 2px 8px;
   margin-top: 4px;
-  max-width: 170px;
+  max-width: none; // ไม่ล็อคพื้นที่
+  width: auto;
   box-shadow: 0 1px 2px rgba(225, 29, 72, 0.05);
 
   .chip-dot {
-    width: 5px;
-    height: 5px;
+    width: 6px;
+    height: 6px;
     border-radius: 50%;
     background: #e11d48;
     flex-shrink: 0;
   }
 
   .chip-text {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow: visible;
+    text-overflow: unset;
+    white-space: normal; // แสดงให้สุด เอาให้ครบทุกตัวอักษร ไม่ตัดคำ
+    word-break: break-word;
     font-weight: 500;
+    text-align: left;
   }
 
   &.chip-resolved {
@@ -2459,10 +2515,33 @@
       background: #0284c7;
     }
   }
+
+  &.chip-qty-yellow {
+    color: #92400e;
+    background: #fffbeb;
+    border: 1px solid #fde68a;
+    box-shadow: 0 1px 2px rgba(217, 119, 6, 0.08);
+
+    .chip-dot {
+      background: #d97706;
+    }
+
+    .chip-text {
+      color: #92400e;
+      font-weight: 600;
+    }
+  }
 }
 
 .sku-main-row.row-expanded {
   background: #fff1f2 !important;
+  td {
+    border-bottom: none !important;
+  }
+}
+
+.sku-main-row.row-qty-mismatch.row-expanded {
+  background: #fef9c3 !important;
   td {
     border-bottom: none !important;
   }
@@ -2519,6 +2598,16 @@
     box-shadow: inset 0 2px 6px rgba(225, 29, 72, 0.05);
   }
 
+  &.is-qty-mismatch {
+    background: #fffdf5;
+
+    .expand-reason-cell {
+      border-top: 2px solid #fef3c7;
+      border-bottom: 2px solid #fde68a;
+      box-shadow: inset 0 2px 6px rgba(217, 119, 6, 0.05);
+    }
+  }
+
   &.is-resolved {
     background: #f0f9ff;
 
@@ -2563,6 +2652,30 @@
       color: #9f1239;
       background: #fff1f2;
       border: 1px solid #fecdd3;
+    }
+  }
+
+  &.is-qty-mismatch {
+    border: 1.5px solid #fcd34d !important;
+    border-left: 5px solid #d97706 !important;
+    box-shadow: 0 4px 14px rgba(217, 119, 6, 0.08) !important;
+
+    .expand-reason-header {
+      border-bottom-color: #fef3c7;
+    }
+
+    .expand-title {
+      color: #92400e;
+      strong {
+        color: #92400e;
+        background: #fef3c7;
+        border: 1px solid #fde68a;
+      }
+    }
+
+    .expand-triangle-badge.badge-amber {
+      background: #d97706;
+      box-shadow: 0 1px 3px rgba(217, 119, 6, 0.25);
     }
   }
 
@@ -2922,6 +3035,153 @@
       transform: translateY(0);
     }
   }
+}
+
+/* ==============================================================================
+   ส่วนกรอกสาเหตุสำหรับ "ตรงตามแนะนำแต่จำนวนไม่ตรง" (QTY_MISMATCH)
+   ใส่แค่ระบุสาเหตุแบบพิมพ์เข้ามาเท่านั้น
+   ============================================================================== */
+
+.qty-mismatch-input-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 4px 0 2px 0;
+
+  .qty-input-label-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .qty-input-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 0.84rem;
+    font-weight: 700;
+    color: #1e293b;
+
+    svg {
+      color: #d97706;
+      flex-shrink: 0;
+    }
+  }
+
+  .qty-char-count {
+    font-size: 0.72rem;
+    color: #94a3b8;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-weight: 500;
+  }
+
+  .qty-textarea-wrapper {
+    width: 100%;
+  }
+
+  .qty-mismatch-textarea {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 10px 14px;
+    font-size: 0.875rem;
+    line-height: 1.5;
+    color: #0f172a;
+    background: #ffffff;
+    border: 2px solid #cbd5e1;
+    border-radius: 8px;
+    outline: none;
+    resize: vertical;
+    min-height: 70px;
+    transition: all 0.15s ease;
+    font-family: inherit;
+
+    &::placeholder {
+      color: #94a3b8;
+      font-size: 0.8125rem;
+      font-weight: 400;
+    }
+
+    &:focus {
+      border-color: #d97706;
+      box-shadow: 0 0 0 3px rgba(217, 119, 6, 0.15);
+    }
+  }
+
+  .qty-input-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding-top: 2px;
+  }
+
+  .qty-autosave-hint {
+    font-size: 0.75rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .btn-confirm-qty-amber {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 16px;
+    border-radius: 7px;
+    background: #d97706;
+    color: #ffffff;
+    font-size: 0.8125rem;
+    font-weight: 700;
+    border: none;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.15s ease;
+    box-shadow: 0 2px 5px rgba(217, 119, 6, 0.25);
+
+    &:hover {
+      background: #b45309;
+      transform: translateY(-1px);
+      box-shadow: 0 4px 10px rgba(217, 119, 6, 0.35);
+    }
+
+    &:active {
+      transform: translateY(0);
+    }
+  }
+
+  &.modal-version {
+    padding: 0;
+  }
+}
+
+.expand-saved-indicator.indicator-amber {
+  color: #92400e !important;
+  background: #fef3c7 !important;
+  border: 1.5px solid #f59e0b !important;
+  box-shadow: 0 1px 3px rgba(217, 119, 6, 0.15) !important;
+}
+
+.qty-modal-card {
+  background: #ffffff !important;
+  border: 1.5px solid #fde68a !important;
+  box-shadow: 0 2px 8px rgba(217, 119, 6, 0.08) !important;
+}
+
+.text-amber-dark {
+  color: #b45309 !important;
+}
+
+.subtag-amber {
+  background: #fef3c7 !important;
+  color: #92400e !important;
+  border: 1px solid #fde68a !important;
+}
+
+.dot-amber {
+  background: #d97706 !important;
 }
 
 

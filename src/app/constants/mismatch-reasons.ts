@@ -8,6 +8,7 @@ export const REASON_LABEL_MAP: Record<string, string> = {
   DAMAGED: 'สินค้าล็อตตามแผนชำรุด / เสียหาย',
   FEFO_PRIORITY: 'จัดจ่ายตามหลักล็อตหมดอายุก่อน',
   SHELF_LIFE_MISMATCH: 'อายุของสินค้าไม่ตรงเกณฑ์',
+  QTY_MISMATCH: 'ตรงตามแนะนำแต่จำนวนไม่ตรง',
 };
 
 export function cleanReasonLabel(label: string, reasonId?: string): string {
