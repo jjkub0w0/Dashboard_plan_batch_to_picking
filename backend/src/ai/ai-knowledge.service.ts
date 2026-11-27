@@ -3,7 +3,6 @@ import path from 'path';
 import { config } from '../config/config.js';
 import { trendService, DailyTrendItem } from '../services/trend.service.js';
 import { riskBriefService } from '../services/risk-brief.service.js';
-import { yesterdayReviewService } from '../services/yesterday-review.service.js';
 import { dockScheduleService, TripLoadTime } from '../services/dock-schedule.service.js';
 import { mismatchReasonKnowledgeService } from './mismatch-reason-knowledge.service.js';
 import { createLogger } from '../utils/logger.js';
@@ -1506,9 +1505,14 @@ ${okSections.join('\n\n')}${trendSec}
         const yTopMatchedByCount = (yesterdayData.topMatchedSkusByCountDate || []).slice(0, 5).map((s: any, idx: number) =>
           `  ${idx + 1}. [${s.code || '-'}] ${s.sku}: จัดตรง ${s.matchCount.toLocaleString()} ครั้ง (${s.matchedQty.toLocaleString()} ชิ้น)`
         ).join('\n');
-        const yTopMatchedByQty = (yesterdayData.topMatchedSkusByQtyDate || []).slice(0, 5).map((s: any, idx: number) =>
-          `  ${idx + 1}. [${s.code || '-'}] ${s.sku}: จัดตรง ${s.matchedQty.toLocaleString()} ชิ้น (${s.matchCount.toLocaleString()} ครั้ง)`
-        ).join('\n');
+        // NOTE: a sibling list "Top สินค้าที่จัดตรง เรียงตามจำนวนชิ้น"
+        // (topMatchedSkusByQtyDate) existed here and was never referenced — the
+        // template below ends with the by-count variant only. Removed as dead code.
+        // To add it back as prompt content, build the same .map() string and append
+        //   - Top สินค้าที่จัดตรงของเมื่อวาน (เรียงตามจำนวนชิ้น):
+        //   ${yTopMatchedByQty || '  ไม่มีรายการ Match'}
+        // to formattedYesterday — that changes what the AI model is told, so it was
+        // left out of a cleanup pass on purpose.
 
         formattedYesterday = `- วันที่: ${yesterdayData.date} (วัน${yDow} - เมื่อวาน/วันก่อนหน้าล่าสุดที่จัดเสร็จสิ้น)
 - SO รวม: ${yesterdayData.totalSOs} รายการ | ปริมาณจัดส่งจริง: ${yesterdayData.totalPickedQty.toLocaleString()} ชิ้น

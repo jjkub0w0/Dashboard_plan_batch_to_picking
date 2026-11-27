@@ -14,12 +14,6 @@ const log = createLogger('promise');
 export interface WithTimeoutOptions {
   /** label used in the log/error message, e.g. "sync 2026-09-23" */
   label: string;
-  /**
-   * Keep running the underlying work after the deadline and only log the
-   * outcome. Used where abandoning is impossible (the SQL/SAP calls cannot be
-   * cancelled mid-flight) but the *caller* must be released anyway.
-   */
-  detach?: boolean;
 }
 
 /**
@@ -36,7 +30,7 @@ export interface WithTimeoutOptions {
  * @param ms      deadline in milliseconds (non-positive disables the guard)
  */
 export function withTimeout<T>(promise: Promise<T>, ms: number, opts: WithTimeoutOptions): Promise<T> {
-  const { label, detach = true } = opts;
+  const { label } = opts;
   if (!Number.isFinite(ms) || ms <= 0) return promise;
 
   // Set only when the deadline actually fires - otherwise the slow-work log
@@ -58,18 +52,20 @@ export function withTimeout<T>(promise: Promise<T>, ms: number, opts: WithTimeou
     timer.unref?.();
   });
 
-  if (detach) {
-    // Observe the late outcome without swallowing it: the handlers here make
-    // the rejection "handled", and we only report it once the guard fired.
-    promise.then(
-      () => {
-        if (timedOut) log.warn(`${label} สำเร็จ AFTER watchdog — ผลไม่ถูกส่งให้ลูกค้าแล้ว (ถ้าเป็น sync ไฟล์ snapshot ยังเขียนครบถ้วน)`);
-      },
-      (err) => {
-        if (timedOut) log.warn(`${label} ล้มเหลว AFTER watchdog: ${err?.message || err}`);
-      }
-    );
-  }
+  // Observe the late outcome without swallowing it: the handlers here make the
+  // rejection "handled", and we only report it once the guard fired. This has to
+  // stay unconditional - the underlying SQL/SAP calls cannot be cancelled
+  // mid-flight, so the work always keeps running after the deadline and the
+  // caller only ever gets released early. (There used to be a `detach` option
+  // guarding this; no caller ever passed anything other than the default.)
+  promise.then(
+    () => {
+      if (timedOut) log.warn(`${label} สำเร็จ AFTER watchdog — ผลไม่ถูกส่งให้ลูกค้าแล้ว (ถ้าเป็น sync ไฟล์ snapshot ยังเขียนครบถ้วน)`);
+    },
+    (err) => {
+      if (timedOut) log.warn(`${label} ล้มเหลว AFTER watchdog: ${err?.message || err}`);
+    }
+  );
 
   return Promise.race([promise, deadline]).finally(() => {
     if (timer) clearTimeout(timer);

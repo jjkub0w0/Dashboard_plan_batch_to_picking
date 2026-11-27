@@ -1,6 +1,5 @@
 import cron, { ScheduledTask } from 'node-cron';
 import { syncService } from './sync.service.js';
-import { DataLoaderService } from './data-loader.service.js';
 import { riskBriefService } from './risk-brief.service.js';
 import { eventsService } from './events.service.js';
 import { getTodayDateStr } from '../utils/date.js';
@@ -12,12 +11,15 @@ export class SchedulerService {
   private cronJob: ScheduledTask | null = null;
   private isRunning = false;
   private heartbeatTimer: NodeJS.Timeout | null = null;
-  private readonly dataLoader: DataLoaderService;
   private lastRunTime: string | null = null;
 
-  constructor(dataLoader?: DataLoaderService) {
-    this.dataLoader = dataLoader || new DataLoaderService();
-  }
+  // REMOVED: this class used to take an optional DataLoaderService and default to
+  // `new DataLoaderService()`. The singleton at the bottom of this file is built with
+  // no arguments, so that field was always a private instance nobody else reads — and
+  // its clearCache(today) call in runAutoSync looked like the cache-invalidation
+  // mechanism while actually clearing an always-empty map. Real invalidation happens in
+  // syncService.afterSnapshotWrite (api.routes.ts), which clears the request-path
+  // caches whenever a run really writes a snapshot.
 
   /**
    * คำนวณเวลาที่จะรันรอบถัดไป (นาทีที่ 00 หรือ 30) เวลาประเทศไทย (Asia/Bangkok, UTC+7)
@@ -87,8 +89,8 @@ export class SchedulerService {
     log.info(`[AutoSync] ⏰ ครบกำหนด 30 นาที! เริ่มดึงและประมวลผลข้อมูลใหม่จาก 3 ระบบ (S3, MS SQL, SAP) วันที่ ${todayDate}...`);
 
     try {
-      // 1. เคลียร์ memory cache ก่อนเพื่อดึงข้อมูลสดใหม่
-      this.dataLoader.clearCache(todayDate);
+      // 1. (ไม่มีขั้นเคลียร์ cache ที่นี่แล้ว — ดูหมายเหตุบนคลาส:
+      //     afterSnapshotWrite ใน api.routes.ts เป็นคนเคลียร์ให้ตอนมีการเขียนจริง)
 
       // 2. เรียกใช้ฟังก์ชัน sync หลักของระบบ (Force Re-sync)
       const result = await syncService.syncAllByDate(todayDate, undefined, true);
