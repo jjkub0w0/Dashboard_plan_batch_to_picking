@@ -23,6 +23,27 @@ export interface SkuSapBatch {
   qtyMatch?: boolean;
 }
 
+export interface MismatchReasonRecord {
+  reasonId: string;
+  reasonLabel: string;
+  customText?: string;
+  updatedAt?: string;
+}
+
+import {
+  type MismatchReasonOption,
+  REASON_LABEL_MAP,
+  cleanReasonLabel,
+  MISMATCH_REASON_OPTIONS,
+} from '../../constants/mismatch-reasons';
+
+export {
+  type MismatchReasonOption,
+  REASON_LABEL_MAP,
+  cleanReasonLabel,
+  MISMATCH_REASON_OPTIONS,
+};
+
 export interface SkuBatchItem {
   so: string;
   do: string;
@@ -116,7 +137,16 @@ export class SoBatchesComponent implements OnInit {
   // Filters
   readonly selectedSoFilter = signal<string>('ALL');
   readonly batchSearchQuery = signal<string>('');
-  readonly batchMatchFilter = signal<'ALL' | 'MATCH' | 'QTY_MISMATCH' | 'MISMATCH'>('ALL');
+  readonly batchMatchFilter = signal<'ALL' | 'MATCH' | 'QTY_MISMATCH' | 'MISMATCH' | 'MISMATCH_RESOLVED' | 'MISMATCH_UNRESOLVED'>('ALL');
+  readonly isMismatchFilterActive = computed(() => {
+    const f = this.batchMatchFilter();
+    return f === 'MISMATCH' || f === 'MISMATCH_RESOLVED' || f === 'MISMATCH_UNRESOLVED';
+  });
+
+  // Mismatch Reasons State & Options
+  readonly mismatchReasonOptions = MISMATCH_REASON_OPTIONS;
+  readonly mismatchReasons = signal<Record<string, MismatchReasonRecord>>({});
+  readonly expandedReasonKeys = signal<Set<string>>(new Set());
 
   // Column visibility for mobile / tablet (< 900px)
   readonly mobileCols = signal<{
@@ -140,6 +170,199 @@ export class SoBatchesComponent implements OnInit {
     }));
   }
 
+  isReasonExpanded(sku: { do: string; material: string; item?: string }): boolean {
+    const key = this.getSkuKey(sku);
+    return this.expandedReasonKeys().has(key);
+  }
+
+  toggleReasonExpand(sku: { do: string; material: string; item?: string }): void {
+    const key = this.getSkuKey(sku);
+    this.expandedReasonKeys.update(set => {
+      const next = new Set(set);
+      if (next.has(key)) {
+        next.delete(key);
+      } else {
+        next.add(key);
+      }
+      return next;
+    });
+  }
+
+  getSkuKey(sku: { do: string; material: string; item?: string }): string {
+    return `${sku.do}|${sku.material}|${sku.item || ''}`;
+  }
+
+  getSkuReason(sku: { do: string; material: string; item?: string }): MismatchReasonRecord {
+    const key = this.getSkuKey(sku);
+    const rec = this.mismatchReasons()[key];
+    if (!rec) return { reasonId: '', reasonLabel: '' };
+    return {
+      ...rec,
+      reasonLabel: cleanReasonLabel(rec.reasonLabel, rec.reasonId),
+    };
+  }
+
+  hasSkuReason(sku: { do: string; material: string; item?: string }): boolean {
+    const rec = this.getSkuReason(sku);
+    return Boolean(rec && rec.reasonId);
+  }
+
+  clearSkuReason(sku: { do: string; material: string; item?: string }): void {
+    const key = this.getSkuKey(sku);
+    this.mismatchReasons.update(prev => {
+      const next = { ...prev };
+      delete next[key];
+      this.saveReasonsToStorage(next);
+      return next;
+    });
+  }
+
+  closeReasonExpand(sku: { do: string; material: string; item?: string }): void {
+    const key = this.getSkuKey(sku);
+    this.expandedReasonKeys.update(set => {
+      if (!set.has(key)) return set;
+      const next = new Set(set);
+      next.delete(key);
+      return next;
+    });
+  }
+
+  private getBangkokIsoString(d: Date = new Date()): string {
+    const bkk = new Date(d.getTime() + 7 * 60 * 60 * 1000);
+    return bkk.toISOString().replace('Z', '+07:00');
+  }
+
+  setSkuReason(sku: { do: string; material: string; item?: string }, reasonId: string, reasonLabel: string): void {
+    const key = this.getSkuKey(sku);
+    const current = this.mismatchReasons()[key];
+    const finalLabel = cleanReasonLabel(reasonLabel, reasonId);
+    const updated: MismatchReasonRecord = {
+      reasonId,
+      reasonLabel: finalLabel,
+      customText: reasonId === 'OTHER' ? (current?.customText || '') : '',
+      updatedAt: this.getBangkokIsoString(),
+    };
+
+    this.mismatchReasons.update(prev => {
+      const next = { ...prev, [key]: updated };
+      this.saveReasonsToStorage(next);
+      return next;
+    });
+
+    // เมื่อคลิกเลือกสาเหตุ (1-5) ให้บันทึกและปิดลิสต์วิวทันที เหมือนการกดยืนยัน
+    if (reasonId !== 'OTHER') {
+      setTimeout(() => {
+        this.closeReasonExpand(sku);
+      }, 180);
+    }
+  }
+
+  onCardClick(sku: { do: string; material: string; item?: string }, reasonId: string, reasonLabel: string, event: Event): void {
+    const target = event.target as HTMLElement;
+    if (target.tagName && target.tagName.toLowerCase() === 'input') {
+      return;
+    }
+    // หากเลือกอันเดิมอยู่แล้ว ให้ถือเป็นการยืนยันและปิดลิสต์วิวเช่นกัน
+    if (this.getSkuReason(sku).reasonId === reasonId && reasonId !== 'OTHER') {
+      setTimeout(() => {
+        this.closeReasonExpand(sku);
+      }, 180);
+    }
+  }
+
+  setSkuCustomReason(sku: { do: string; material: string; item?: string }, event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const val = input.value;
+    const key = this.getSkuKey(sku);
+    const current = this.mismatchReasons()[key] || { reasonId: 'OTHER', reasonLabel: 'อื่นๆ (ระบุเอง)' };
+
+    const updated: MismatchReasonRecord = {
+      ...current,
+      reasonId: 'OTHER',
+      reasonLabel: 'อื่นๆ (ระบุเอง)',
+      customText: val,
+      updatedAt: this.getBangkokIsoString(),
+    };
+
+    this.mismatchReasons.update(prev => {
+      const next = { ...prev, [key]: updated };
+      this.saveReasonsToStorage(next);
+      return next;
+    });
+  }
+
+  confirmCustomReason(sku: { do: string; material: string; item?: string }): void {
+    const key = this.getSkuKey(sku);
+    const current = this.mismatchReasons()[key];
+    const text = (current?.customText || '').trim();
+    const updated: MismatchReasonRecord = {
+      reasonId: 'OTHER',
+      reasonLabel: 'อื่นๆ (ระบุเอง)',
+      customText: text || 'อื่นๆ',
+      updatedAt: this.getBangkokIsoString(),
+    };
+
+    this.mismatchReasons.update(prev => {
+      const next = { ...prev, [key]: updated };
+      this.saveReasonsToStorage(next);
+      return next;
+    });
+
+    this.closeReasonExpand(sku);
+  }
+
+  private loadReasonsFromStorage(dateStr: string): void {
+    const cleanDate = dateStr.includes('T') ? dateStr.split('T')[0] : dateStr.trim();
+    let localLoaded = false;
+    try {
+      const storageKey = `plan_batch_reasons_${cleanDate}`;
+      const saved = localStorage.getItem(storageKey);
+      if (saved) {
+        this.mismatchReasons.set(JSON.parse(saved));
+        localLoaded = true;
+      }
+    } catch (e) {
+      console.warn('[SoBatches] Failed to load reasons from localStorage:', e);
+    }
+    if (!localLoaded) {
+      this.mismatchReasons.set({});
+    }
+
+    // ซิงค์สาเหตุจากระบบ Backend โดยให้ Backend เป็น Single Source of Truth 100%
+    this.http.get<any>(getApiUrl('/mismatch-reasons', { date: cleanDate })).subscribe({
+      next: (res) => {
+        if (res && res.success) {
+          const serverReasons = res.reasons || {};
+          this.mismatchReasons.set(serverReasons);
+          try {
+            localStorage.setItem(`plan_batch_reasons_${cleanDate}`, JSON.stringify(serverReasons));
+          } catch {}
+        }
+      },
+      error: () => {
+        // เงียบไว้หากยังไม่มีข้อมูลสาเหตุบนเซิร์ฟเวอร์
+      },
+    });
+  }
+
+  private saveReasonsToStorage(reasons: Record<string, MismatchReasonRecord>): void {
+    try {
+      const dateStr = this.currentDataDate || this.dateService.isoDate();
+      if (dateStr) {
+        const cleanDate = dateStr.includes('T') ? dateStr.split('T')[0] : dateStr.trim();
+        const storageKey = `plan_batch_reasons_${cleanDate}`;
+        localStorage.setItem(storageKey, JSON.stringify(reasons));
+
+        // บันทึกลงเซิร์ฟเวอร์ Backend เพื่อให้การส่งออก Excel มีข้อมูลและแชร์กับผู้อื่นได้
+        this.http.post(getApiUrl('/mismatch-reasons'), { date: cleanDate, reasons }).subscribe({
+          error: (err) => console.warn('[SoBatches] Server reasons sync error:', err),
+        });
+      }
+    } catch (e) {
+      console.warn('[SoBatches] Failed to save reasons to localStorage:', e);
+    }
+  }
+
   // Modal Detail State (for mobile/tablet ellipsis view)
   readonly selectedSkuDetail = signal<{
     sku: SkuBatchItem;
@@ -160,6 +383,14 @@ export class SoBatchesComponent implements OnInit {
   onEscapeHandler() {
     if (this.selectedSkuDetail()) {
       this.closeSkuDetail();
+    }
+  }
+
+  @HostListener('window:focus')
+  onWindowFocus(): void {
+    const cleanDate = this.currentDataDate || this.dateService.isoDate();
+    if (cleanDate && !this.isLoading()) {
+      this.loadReasonsFromStorage(cleanDate);
     }
   }
 
@@ -397,7 +628,12 @@ export class SoBatchesComponent implements OnInit {
       const planBatchesStr = planBatches.map(pb => pb.batch).join(' ');
       const sapBatchesStr = sapBatches.map(sb => sb.batch).join(' ');
       const itemTag = group.item ? `item ${group.item} ${group.item}` : '';
-      const searchStr = `${group.so} ${group.do} ${group.route} ${group.customer} ${group.material} ${itemTag} ${group.skuDescription} ${planBatchesStr} ${sapBatchesStr} ${statusText}`.toLowerCase();
+      const reasonRec = this.mismatchReasons()[`${group.do}|${group.material}|${group.item || ''}`];
+      const reasonStr = reasonRec ? `${reasonRec.reasonLabel} ${reasonRec.customText || ''}` : '';
+      const subStatusStr = (status === 'MISMATCH')
+        ? (reasonRec?.reasonId ? 'เปลี่ยนล็อตแบบกรอกสาเหตุแล้ว กรอกสาเหตุแล้ว resolved' : 'เปลี่ยนล็อตแบบยังไม่กรอกสาเหตุ ยังไม่กรอกสาเหตุ unresolved')
+        : '';
+      const searchStr = `${group.so} ${group.do} ${group.route} ${group.customer} ${group.material} ${itemTag} ${group.skuDescription} ${planBatchesStr} ${sapBatchesStr} ${statusText} ${subStatusStr} ${reasonStr}`.toLowerCase();
 
       result.push({
         so: group.so,
@@ -476,6 +712,10 @@ export class SoBatchesComponent implements OnInit {
       list = list.filter(item => item.status === 'QTY_MISMATCH');
     } else if (matchFilter === 'MISMATCH') {
       list = list.filter(item => item.status === 'MISMATCH');
+    } else if (matchFilter === 'MISMATCH_RESOLVED') {
+      list = list.filter(item => item.status === 'MISMATCH' && this.hasSkuReason(item));
+    } else if (matchFilter === 'MISMATCH_UNRESOLVED') {
+      list = list.filter(item => item.status === 'MISMATCH' && !this.hasSkuReason(item));
     }
 
     if (query) {
@@ -500,11 +740,20 @@ export class SoBatchesComponent implements OnInit {
     let match = 0;
     let qtyMismatch = 0;
     let mismatch = 0;
+    let mismatchResolved = 0;
+    let mismatchUnresolved = 0;
     let pending = 0;
     for (const it of list) {
       if (it.status === 'MATCH') match++;
       else if (it.status === 'QTY_MISMATCH') qtyMismatch++;
-      else if (it.status === 'MISMATCH') mismatch++;
+      else if (it.status === 'MISMATCH') {
+        mismatch++;
+        if (this.hasSkuReason(it)) {
+          mismatchResolved++;
+        } else {
+          mismatchUnresolved++;
+        }
+      }
       else if (it.status === 'PENDING') pending++;
     }
     return {
@@ -512,6 +761,8 @@ export class SoBatchesComponent implements OnInit {
       match,
       qtyMismatch,
       mismatch,
+      mismatchResolved,
+      mismatchUnresolved,
       pending,
     };
   });
@@ -523,6 +774,10 @@ export class SoBatchesComponent implements OnInit {
     const matched = list.filter(x => x.status === 'MATCH').length;
     const qtyMismatched = list.filter(x => x.status === 'QTY_MISMATCH').length;
     const mismatched = list.filter(x => x.status === 'MISMATCH').length;
+    const mismatchedResolved = list.filter(x => x.status === 'MISMATCH' && this.hasSkuReason(x)).length;
+    const mismatchedResolvedQty = list.filter(x => x.status === 'MISMATCH' && this.hasSkuReason(x)).reduce((sum, x) => sum + x.qty, 0);
+    const mismatchedUnresolved = mismatched - mismatchedResolved;
+    const mismatchedUnresolvedQty = list.filter(x => x.status === 'MISMATCH' && !this.hasSkuReason(x)).reduce((sum, x) => sum + x.qty, 0);
     const pending = list.filter(x => x.status === 'PENDING').length;
     const totalQty = list.reduce((sum, x) => sum + x.qty, 0);
     const totalQtyCAR = list.filter(x => x.deliveryQuantityUnit === 'CAR').reduce((sum, x) => sum + x.qty, 0);
@@ -546,6 +801,10 @@ export class SoBatchesComponent implements OnInit {
       matched,
       qtyMismatched,
       mismatched,
+      mismatchedResolved,
+      mismatchedResolvedQty,
+      mismatchedUnresolved,
+      mismatchedUnresolvedQty,
       pending,
       totalQty,
       totalQtyCAR,
@@ -678,6 +937,20 @@ export class SoBatchesComponent implements OnInit {
         this.fetchDataForDate(selectedIso);
       }
     });
+
+    // Real-time SSE sync: ซิงค์สาเหตุทันทีเมื่อ Browser อื่นมีการเลือก/แก้ไข/ล้างสาเหตุ
+    effect(() => {
+      const update = this.dateService.mismatchReasonsUpdated();
+      if (!update) return;
+      const curDate = this.currentDataDate || this.dateService.isoDate();
+      if (curDate === update.date) {
+        const next = update.reasons || {};
+        this.mismatchReasons.set(next);
+        try {
+          localStorage.setItem(`plan_batch_reasons_${update.date}`, JSON.stringify(next));
+        } catch {}
+      }
+    });
   }
 
   ngOnInit(): void {
@@ -706,6 +979,8 @@ export class SoBatchesComponent implements OnInit {
       this.syncStatus.set(null);
       this.isFromCache.set(false);
     }
+    // โหลดสาเหตุจาก Backend เสมอ (ทั้งตอนเปลี่ยนวัน และตอนกดรีเฟรชข้อมูล)
+    this.loadReasonsFromStorage(cleanDate);
 
     const apiUrl = getApiUrl('/sync', { date: cleanDate });
 
@@ -764,7 +1039,7 @@ export class SoBatchesComponent implements OnInit {
     this.batchSearchQuery.set(val);
   }
 
-  setMatchFilter(filter: 'ALL' | 'MATCH' | 'QTY_MISMATCH' | 'MISMATCH'): void {
+  setMatchFilter(filter: 'ALL' | 'MATCH' | 'QTY_MISMATCH' | 'MISMATCH' | 'MISMATCH_RESOLVED' | 'MISMATCH_UNRESOLVED'): void {
     this.batchMatchFilter.set(filter);
   }
 
@@ -787,7 +1062,7 @@ export class SoBatchesComponent implements OnInit {
     this.isExporting.set(true);
     const exportUrl = getApiUrl('/export/excel', { date: cleanDate });
 
-    this.http.get(exportUrl, { responseType: 'blob' }).subscribe({
+    this.http.post(exportUrl, { date: cleanDate, reasons: this.mismatchReasons() }, { responseType: 'blob' }).subscribe({
       next: (blob) => {
         this.isExporting.set(false);
         const fileName = `Batch_Dashboard_Report_${cleanDate}.xlsx`;

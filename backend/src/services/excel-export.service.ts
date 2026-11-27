@@ -19,6 +19,25 @@ export interface ExcelExportResult {
   generatedAt: string;
 }
 
+const REASON_LABEL_MAP: Record<string, string> = {
+  STOCK_OUT: 'สินค้าล็อตตามแผนหมดสต็อก',
+  DAMAGED: 'สินค้าล็อตตามแผนชำรุด / เสียหาย',
+  FEFO_PRIORITY: 'จัดจ่ายตามหลักล็อตหมดอายุก่อน',
+  SHELF_LIFE_MISMATCH: 'อายุของสินค้าไม่ตรงเกณฑ์',
+};
+
+function cleanReasonLabel(label: string, reasonId?: string): string {
+  if (reasonId && REASON_LABEL_MAP[reasonId]) {
+    return REASON_LABEL_MAP[reasonId];
+  }
+  if (!label) return '';
+  return label
+    .replace(/\s*\([A-Za-z\s/_-]+\)/g, '')
+    .replace(/\bFEFO\b\s*/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 function resolveCategory(
   so: string,
   shipToParty?: string,
@@ -60,8 +79,32 @@ export class ExcelExportService {
    * Row shape the Python generator expects. Both reports used to carry their own
    * copy of this mapping (MAINT-FIX: ~15 duplicated lines that had to be edited twice).
    */
-  private toExportRows(items: RawPickingItem[], isNonTms: boolean = false) {
+  private toExportRows(items: RawPickingItem[], isNonTms: boolean = false, reasons: Record<string, any> = {}) {
     return items.map(item => {
+      const key1 = `${item.do}|${item.itemCode}|${item.item || ''}`;
+      const key2 = `${item.do}|${item.itemCode}|`;
+      const key3 = `${item.do}|${item.itemCode}`;
+      const reasonRec = reasons[key1] || reasons[key2] || reasons[key3];
+      const hasReason = Boolean(reasonRec && reasonRec.reasonId);
+      const isMismatch = !item.match && item.sapBatch && item.sapBatch !== '-';
+
+      let checkResult = 'ตรงตามแนะนำ';
+      let remark = '-';
+      if (isMismatch) {
+        if (hasReason) {
+          checkResult = 'เปลี่ยนล็อตแบบกรอกสาเหตุแล้ว';
+          const cl = cleanReasonLabel(reasonRec.reasonLabel, reasonRec.reasonId);
+          remark = reasonRec.reasonId === 'OTHER'
+            ? (reasonRec.customText ? `อื่นๆ: ${reasonRec.customText.trim()}` : cl)
+            : cl;
+        } else {
+          checkResult = 'เปลี่ยนล็อตแบบยังไม่กรอกสาเหตุ';
+          remark = 'ยังไม่ระบุสาเหตุ';
+        }
+      } else if (!item.sapBatch || item.sapBatch === '-') {
+        checkResult = 'รอข้อมูล SAP';
+      }
+
       const base: Record<string, any> = {
         SO: item.orderNum,
         DO: item.do,
@@ -74,18 +117,62 @@ export class ExcelExportService {
         SapBatch: item.sapBatch || '-',
         Qty: item.qty,
         Unit: item.deliveryQuantityUnit || 'CAR',
+        CheckResult: checkResult,
+        Remark: remark,
       };
 
       if (isNonTms) {
         const cat = resolveCategory(item.orderNum, item.shipToParty, item.storageLocation);
         base.Status = cat.label;
-        base.CheckResult = item.match ? 'ตรงตามแนะนำ' : 'เปลี่ยนล็อต';
       } else {
-        base.Status = item.match ? 'ตรงตามแนะนำ' : 'เปลี่ยนล็อต';
+        base.Status = checkResult;
       }
 
       return base;
     });
+  }
+
+  /**
+   * โหลดบันทึกสาเหตุการเปลี่ยนล็อตจากดิสก์ (backend/data/reasons/{date}.json)
+   */
+  async loadReasonsFromDisk(cleanDate: string): Promise<Record<string, any>> {
+    try {
+      const filePath = path.join(config.reasonsDir, `${cleanDate}.json`);
+      const raw = await fsp.readFile(filePath, 'utf8');
+      return JSON.parse(raw);
+    } catch {
+      return {};
+    }
+  }
+
+  /**
+   * บันทึกสาเหตุการเปลี่ยนล็อตลงดิสก์ (backend/data/reasons/{date}.json)
+   */
+  async saveReasonsToDisk(cleanDate: string, reasons: Record<string, any>): Promise<void> {
+    try {
+      if (!reasons || typeof reasons !== 'object') return;
+
+      // แปลง updatedAt ทุกรายการให้เป็นเวลาประเทศไทย (+07:00 Bangkok ISO string)
+      for (const key of Object.keys(reasons)) {
+        const item = reasons[key];
+        if (item && typeof item === 'object') {
+          if (typeof item.updatedAt === 'string' && item.updatedAt.endsWith('Z')) {
+            const dt = new Date(item.updatedAt);
+            if (!isNaN(dt.getTime())) {
+              item.updatedAt = getBangkokIsoString(dt);
+            }
+          } else if (!item.updatedAt) {
+            item.updatedAt = getBangkokIsoString();
+          }
+        }
+      }
+
+      const filePath = path.join(config.reasonsDir, `${cleanDate}.json`);
+      await fsp.writeFile(filePath, JSON.stringify(reasons, null, 2), 'utf8');
+      log.info(`Saved ${Object.keys(reasons).length} mismatch reasons to disk for date ${cleanDate}`);
+    } catch (err: any) {
+      log.warn(`Failed to save reasons to disk for ${cleanDate}: ${err?.message}`);
+    }
   }
 
   /**
@@ -185,8 +272,16 @@ export class ExcelExportService {
    * สร้างไฟล์ Excel แดชบอร์ด (.xlsx) สำหรับวันที่ที่เลือก
    * โดยใช้ข้อมูลในระบบ (READ-ONLY) ส่งให้ Python script สร้างรายงานอย่างสมบูรณ์
    */
-  async generateDashboardExcel(dateStr?: string): Promise<ExcelExportResult> {
+  async generateDashboardExcel(dateStr?: string, customReasons?: Record<string, any>): Promise<ExcelExportResult> {
     const cleanDate = this.normalizeDate(dateStr);
+
+    // จัดการข้อมูลสาเหตุการเปลี่ยนล็อต (ถ้าส่งมาจากผู้ใช้ให้บันทึกลงดิสก์ ถ้าไม่ได้ส่งให้โหลดจากดิสก์)
+    let activeReasons = customReasons || {};
+    if (customReasons && Object.keys(customReasons).length > 0) {
+      await this.saveReasonsToDisk(cleanDate, customReasons);
+    } else {
+      activeReasons = await this.loadReasonsFromDisk(cleanDate);
+    }
 
     // Fresh rows only: drop the cached date so the report reflects the latest
     // snapshot + SAP quantities instead of what an earlier request cached.
@@ -198,13 +293,54 @@ export class ExcelExportService {
     // 2. dashboard totals
     const dashboardResult = this.calculator.calculateDashboard(rawItems, `${cleanDate}T00:00:00`);
 
-    // 3. payload for the Python generator
+    // 3. ผูกข้อมูลสาเหตุและหมายเหตุเข้ากับ soBatchDetails
+    const enrichedDetails = (dashboardResult.soBatchDetails || []).map(d => {
+      const key1 = `${d.do}|${d.material}|${d.item || ''}`;
+      const key2 = `${d.do}|${d.material}|`;
+      const key3 = `${d.do}|${d.material}`;
+      const reasonRec = activeReasons[key1] || activeReasons[key2] || activeReasons[key3];
+      const hasReason = Boolean(reasonRec && reasonRec.reasonId);
+      const isMismatch = d.batchStatus === 'MISMATCH';
+
+      let remark = '-';
+      let reasonLabel = '';
+      let reasonId = '';
+      let customText = '';
+      let isResolved = false;
+
+      if (isMismatch) {
+        if (hasReason) {
+          reasonId = reasonRec.reasonId;
+          reasonLabel = cleanReasonLabel(reasonRec.reasonLabel, reasonRec.reasonId);
+          customText = reasonRec.customText || '';
+          remark = reasonId === 'OTHER'
+            ? (customText.trim() ? `อื่นๆ: ${customText.trim()}` : reasonLabel)
+            : reasonLabel;
+          isResolved = true;
+        } else {
+          remark = 'ยังไม่ระบุสาเหตุ';
+          isResolved = false;
+        }
+      }
+
+      return {
+        ...d,
+        remark,
+        reasonId,
+        reasonLabel,
+        customText,
+        isResolved,
+      };
+    });
+
+    // 4. payload for the Python generator
     const exportData = {
       date: cleanDate,
       metrics: dashboardResult.metrics,
       batches: dashboardResult.batches,
-      soBatchDetails: dashboardResult.soBatchDetails || [],
-      rawItems: this.toExportRows(rawItems),
+      soBatchDetails: enrichedDetails,
+      rawItems: this.toExportRows(rawItems, false, activeReasons),
+      reasons: activeReasons,
     };
 
     return this.runPythonReport(exportData, cleanDate, 'Batch_Dashboard_Report');
@@ -213,8 +349,15 @@ export class ExcelExportService {
   /**
    * สร้างไฟล์ Excel สำหรับรายการข้อมูลนอกเหนือจากระบบ TMS
    */
-  async generateOutDhlDashboardExcel(dateStr?: string): Promise<ExcelExportResult> {
+  async generateOutDhlDashboardExcel(dateStr?: string, customReasons?: Record<string, any>): Promise<ExcelExportResult> {
     const cleanDate = this.normalizeDate(dateStr);
+
+    let activeReasons = customReasons || {};
+    if (customReasons && Object.keys(customReasons).length > 0) {
+      await this.saveReasonsToDisk(cleanDate, customReasons);
+    } else {
+      activeReasons = await this.loadReasonsFromDisk(cleanDate);
+    }
 
     this.dataLoader.clearCache(cleanDate);
 
@@ -241,13 +384,46 @@ export class ExcelExportService {
       };
     });
 
-    // 4. Enrich soBatchDetails with category info for Non-TMS
+    // 4. Enrich soBatchDetails with category and reasons for Non-TMS
     const enrichedDetails = (dashboardResult.soBatchDetails || []).map(d => {
       const cat = resolveCategory(d.so, d.shipToParty, d.storageLocation);
+      const key1 = `${d.do}|${d.material}|${d.item || ''}`;
+      const key2 = `${d.do}|${d.material}|`;
+      const key3 = `${d.do}|${d.material}`;
+      const reasonRec = activeReasons[key1] || activeReasons[key2] || activeReasons[key3];
+      const hasReason = Boolean(reasonRec && reasonRec.reasonId);
+      const isMismatch = d.batchStatus === 'MISMATCH';
+
+      let remark = '-';
+      let reasonLabel = '';
+      let reasonId = '';
+      let customText = '';
+      let isResolved = false;
+
+      if (isMismatch) {
+        if (hasReason) {
+          reasonId = reasonRec.reasonId;
+          reasonLabel = cleanReasonLabel(reasonRec.reasonLabel, reasonRec.reasonId);
+          customText = reasonRec.customText || '';
+          remark = reasonId === 'OTHER'
+            ? (customText.trim() ? `อื่นๆ: ${customText.trim()}` : reasonLabel)
+            : reasonLabel;
+          isResolved = true;
+        } else {
+          remark = 'ยังไม่ระบุสาเหตุ';
+          isResolved = false;
+        }
+      }
+
       return {
         ...d,
         category: cat.category,
         categoryLabel: cat.label,
+        remark,
+        reasonId,
+        reasonLabel,
+        customText,
+        isResolved,
       };
     });
 
@@ -259,7 +435,8 @@ export class ExcelExportService {
       metrics: dashboardResult.metrics,
       batches: enrichedBatches,
       soBatchDetails: enrichedDetails,
-      rawItems: this.toExportRows(rawItems, true),
+      rawItems: this.toExportRows(rawItems, true, activeReasons),
+      reasons: activeReasons,
     };
 
     return this.runPythonReport(exportData, cleanDate, 'Batch_Dashboard_Report_Non_TMS');

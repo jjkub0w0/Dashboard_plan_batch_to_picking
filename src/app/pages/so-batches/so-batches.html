@@ -65,90 +65,135 @@
 
     <!-- Controls Toolbar (จัดแถบควบคุมแบบเต็มความกว้าง เป็นระเบียบ ชัดเจน) -->
     <div class="batch-controls-toolbar">
-      <div class="toolbar-left-group">
-        <!-- Dropdown เลือก SO -->
-        <div class="select-group">
-          <label class="control-label" for="so-select">เลือก SO:</label>
-          <select id="so-select" class="so-select-dropdown" [value]="selectedSoFilter()" (change)="onSoFilterChange($event)">
-            <option value="ALL">แสดงทุกคำสั่งซื้อ (ทั้งหมด {{ uniqueSoList().length }} SO)</option>
-            @for (opt of uniqueSoList(); track opt.so) {
-              <option [value]="opt.so">
-                SO: {{ opt.so }} ({{ opt.doCount }} DO) - {{ opt.customer || opt.route }} [ตรง {{ opt.matchRate }}%]
-              </option>
-            }
-          </select>
-        </div>
+      <div class="toolbar-main-row">
+        <div class="toolbar-left-group">
+          <!-- Dropdown เลือก SO -->
+          <div class="select-group">
+            <label class="control-label" for="so-select">เลือก SO:</label>
+            <select id="so-select" class="so-select-dropdown" [value]="selectedSoFilter()" (change)="onSoFilterChange($event)">
+              <option value="ALL">แสดงทุกคำสั่งซื้อ (ทั้งหมด {{ uniqueSoList().length }} SO)</option>
+              @for (opt of uniqueSoList(); track opt.so) {
+                <option [value]="opt.so">
+                  SO: {{ opt.so }} ({{ opt.doCount }} DO) - {{ opt.customer || opt.route }} [ตรง {{ opt.matchRate }}%]
+                </option>
+              }
+            </select>
+          </div>
 
-        <div class="toolbar-divider"></div>
+          <div class="toolbar-divider"></div>
 
-        <!-- Filter สถานะ -->
-        <div class="filter-group">
-          <span class="control-label">สถานะ:</span>
-          <div class="filter-pills">
-            <button
-              type="button"
-              class="pill-btn"
-              [class.active]="batchMatchFilter() === 'ALL'"
-              (click)="setMatchFilter('ALL')">
-              ทั้งหมด ({{ matchStatusCounts().all }})
-            </button>
-            <button
-              type="button"
-              class="pill-btn pill-match"
-              [class.active]="batchMatchFilter() === 'MATCH'"
-              (click)="setMatchFilter('MATCH')">
-              ตรงตามแนะนำ
-            </button>
-            <button
-              type="button"
-              class="pill-btn pill-qty-mismatch"
-              [class.active]="batchMatchFilter() === 'QTY_MISMATCH'"
-              (click)="setMatchFilter('QTY_MISMATCH')">
-              <span class="pill-text-full"> ตรงตามแนะนำแต่จำนวนไม่ตรง</span>
-              <span class="pill-text-short">ยอดไม่ตรง</span>
-            </button>
-            <button
-              type="button"
-              class="pill-btn pill-mismatch"
-              [class.active]="batchMatchFilter() === 'MISMATCH'"
-              (click)="setMatchFilter('MISMATCH')">
-              เปลี่ยนล็อต
-            </button>
+          <!-- Filter สถานะ -->
+          <div class="filter-group">
+            <span class="control-label">สถานะ:</span>
+            <div class="filter-pills">
+              <button
+                type="button"
+                class="pill-btn"
+                [class.active]="batchMatchFilter() === 'ALL'"
+                (click)="setMatchFilter('ALL')">
+                ทั้งหมด ({{ matchStatusCounts().all }})
+              </button>
+              <button
+                type="button"
+                class="pill-btn pill-match"
+                [class.active]="batchMatchFilter() === 'MATCH'"
+                (click)="setMatchFilter('MATCH')">
+                ตรงตามแนะนำ
+              </button>
+              <button
+                type="button"
+                class="pill-btn pill-qty-mismatch"
+                [class.active]="batchMatchFilter() === 'QTY_MISMATCH'"
+                (click)="setMatchFilter('QTY_MISMATCH')">
+                <span class="pill-text-full"> ตรงตามแนะนำแต่จำนวนไม่ตรง</span>
+                <span class="pill-text-short">ยอดไม่ตรง</span>
+              </button>
+              <button
+                type="button"
+                class="pill-btn pill-mismatch"
+                [class.active]="isMismatchFilterActive()"
+                (click)="setMatchFilter('MISMATCH')">
+                เปลี่ยนล็อตทั้งหมด ({{ matchStatusCounts().mismatch }})
+              </button>
+            </div>
           </div>
         </div>
-      </div>
 
-      <div class="toolbar-right-group">
-        <!-- Search Input -->
-        <div class="search-wrap">
-          <svg class="search-icon" xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="11" cy="11" r="8"/>
-            <line x1="21" y1="21" x2="16.65" y2="16.65"/>
-          </svg>
-          <input
-            type="text"
-            class="search-input"
-            placeholder="ค้นหา SO, DO, Material หรือเลข Batch..."
-            [value]="batchSearchQuery()"
-            (input)="onSearchChange($event)" />
-          @if (batchSearchQuery()) {
-            <button type="button" class="btn-clear-search-icon" (click)="batchSearchQuery.set('')" title="ล้างคำค้นหา">
-              ✕
+        <div class="toolbar-right-group">
+          <!-- Search Input -->
+          <div class="search-wrap">
+            <svg class="search-icon" xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="8"/>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+            </svg>
+            <input
+              type="text"
+              class="search-input"
+              placeholder="ค้นหา SO, DO, Material หรือเลข Batch..."
+              [value]="batchSearchQuery()"
+              (input)="onSearchChange($event)" />
+            @if (batchSearchQuery()) {
+              <button type="button" class="btn-clear-search-icon" (click)="batchSearchQuery.set('')" title="ล้างคำค้นหา">
+                ✕
+              </button>
+            }
+          </div>
+
+          @if (batchSearchQuery() || selectedSoFilter() !== 'ALL' || batchMatchFilter() !== 'ALL') {
+            <button type="button" class="btn-reset-all" (click)="resetBatchFilters()" title="ล้างตัวกรองทั้งหมด" aria-label="reset filters">
+              <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="9"/>
+                <path d="m15 9-6 6"/>
+                <path d="m9 9 6 6"/>
+              </svg>
+              <span class="btn-label">ล้างตัวกรองทั้งหมด</span>
             </button>
           }
         </div>
-
-        @if (batchSearchQuery() || selectedSoFilter() !== 'ALL' || batchMatchFilter() !== 'ALL') {
-          <button type="button" class="btn-reset-all" (click)="resetBatchFilters()" title="ล้างตัวกรองทั้งหมด" aria-label="reset filters">
-            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="12" cy="12" r="9"/>
-              <path d="m15 9-6 6"/>
-              <path d="m9 9 6 6"/>
-            </svg>
-            <span class="btn-label">ล้างตัวกรองทั้งหมด</span>
-          </button>
-        }
       </div>
+
+      <!-- แถวต่อด้านล่าง: แสดงตัวกรองย่อยเฉพาะเมื่อเลือกเปลี่ยนล็อตทั้งหมด -->
+      @if (isMismatchFilterActive() && matchStatusCounts().mismatch > 0) {
+        <div class="toolbar-sub-row">
+          <div class="mismatch-subfilter-wrapper">
+            <span class="subfilter-label">
+              <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="9 10 4 15 9 20"/>
+                <path d="M20 4v7a4 4 0 0 1-4 4H4"/>
+              </svg>
+              กรองสาเหตุเปลี่ยนล็อต:
+            </span>
+            <div class="subfilter-pills">
+              <button
+                type="button"
+                class="sub-pill-btn pill-mismatch-all"
+                [class.active]="batchMatchFilter() === 'MISMATCH'"
+                (click)="setMatchFilter('MISMATCH')"
+                title="แสดงรายการเปลี่ยนล็อตทั้งหมด">
+                เปลี่ยนล็อตทั้งหมด ({{ matchStatusCounts().mismatch }})
+              </button>
+              <button
+                type="button"
+                class="sub-pill-btn pill-mismatch-resolved"
+                [class.active]="batchMatchFilter() === 'MISMATCH_RESOLVED'"
+                (click)="setMatchFilter('MISMATCH_RESOLVED')"
+                title="กรองเฉพาะรายการเปลี่ยนล็อตที่เลือกหรือกรอกสาเหตุแล้ว">
+                <span class="pill-dot dot-sky"></span>
+                <span>กรอกสาเหตุแล้ว ({{ matchStatusCounts().mismatchResolved }})</span>
+              </button>
+              <button
+                type="button"
+                class="sub-pill-btn pill-mismatch-unresolved"
+                [class.active]="batchMatchFilter() === 'MISMATCH_UNRESOLVED'"
+                (click)="setMatchFilter('MISMATCH_UNRESOLVED')"
+                title="กรองเฉพาะรายการเปลี่ยนล็อตที่ยังไม่ได้กรอกสาเหตุ">
+                <span class="pill-dot dot-rose"></span>
+                <span>ยังไม่กรอกสาเหตุ ({{ matchStatusCounts().mismatchUnresolved }})</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      }
     </div>
 
     <!-- แถบเลือกคอลัมน์ที่ต้องการดู (แสดงเฉพาะบนจอขนาดเล็ก / Tablet / Mobile) -->
@@ -257,14 +302,16 @@
       </div>
 
       <div class="summary-status-section">
-        <div class="status-kpi-chip chip-success">
-          <span class="status-dot dot-emerald"></span>
-          <span class="kpi-label">ตรงตามแนะนำ:</span>
-          <strong class="kpi-val text-emerald">
-            {{ containerStats().matched }} รายการ
-          </strong>
-          <span class="kpi-qty text-emerald">({{ containerStats().matchedQty.toLocaleString() }})</span>
-        </div>
+        @if (!isMismatchFilterActive() && containerStats().matched > 0) {
+          <div class="status-kpi-chip chip-success">
+            <span class="status-dot dot-emerald"></span>
+            <span class="kpi-label">ตรงตามแนะนำ:</span>
+            <strong class="kpi-val text-emerald">
+              {{ containerStats().matched }} รายการ
+            </strong>
+            <span class="kpi-qty text-emerald">({{ containerStats().matchedQty.toLocaleString() }})</span>
+          </div>
+        }
 
         @if (containerStats().qtyMismatched > 0) {
           <div class="status-kpi-chip chip-amber">
@@ -277,14 +324,25 @@
           </div>
         }
 
-        @if (containerStats().mismatched > 0) {
-          <div class="status-kpi-chip chip-warning">
+        @if (containerStats().mismatchedUnresolved > 0) {
+          <div class="status-kpi-chip chip-warning" title="เปลี่ยนล็อตแบบยังไม่กรอกสาเหตุ">
             <span class="status-dot dot-rose"></span>
-            <span class="kpi-label">เปลี่ยนล็อต:</span>
+            <span class="kpi-label">ยังไม่กรอกสาเหตุ:</span>
             <strong class="kpi-val text-rose">
-              {{ containerStats().mismatched }} รายการ
+              {{ containerStats().mismatchedUnresolved }} รายการ
             </strong>
-            <span class="kpi-qty text-rose">({{ containerStats().mismatchedQty.toLocaleString() }})</span>
+            <span class="kpi-qty text-rose">({{ containerStats().mismatchedUnresolvedQty.toLocaleString() }})</span>
+          </div>
+        }
+
+        @if (containerStats().mismatchedResolved > 0) {
+          <div class="status-kpi-chip chip-sky" title="เปลี่ยนล็อตแบบกรอกสาเหตุแล้ว">
+            <span class="status-dot dot-sky"></span>
+            <span class="kpi-label">กรอกสาเหตุแล้ว:</span>
+            <strong class="kpi-val text-sky">
+              {{ containerStats().mismatchedResolved }} รายการ
+            </strong>
+            <span class="kpi-qty text-sky">({{ containerStats().mismatchedResolvedQty.toLocaleString() }})</span>
           </div>
         }
       </div>
@@ -387,15 +445,34 @@
                     </thead>
                     <tbody>
                       @for (sku of doGroup.skus; track (sku.material + '_' + (sku.item || ''))) {
-                        <tr [class.row-mismatch]="sku.status === 'MISMATCH' && sku.sapBatches.length > 0"
-                            [class.row-qty-mismatch]="sku.status === 'QTY_MISMATCH'">
+                        <tr class="sku-main-row"
+                            [class.row-mismatch]="sku.status === 'MISMATCH' && sku.sapBatches.length > 0 && !hasSkuReason(sku)"
+                            [class.row-mismatch-resolved]="sku.status === 'MISMATCH' && sku.sapBatches.length > 0 && hasSkuReason(sku)"
+                            [class.row-qty-mismatch]="sku.status === 'QTY_MISMATCH'"
+                            [class.row-expanded]="isReasonExpanded(sku)">
                           <td class="col-no text-center text-slate-400 font-mono">{{ $index + 1 }}</td>
                           <td class="col-material">
-                            <span class="code-text font-semibold text-emerald-dark">{{ sku.material }}</span>
-                            @if (sku.item) {
-                              <span class="item-tag-code">({{ sku.item }})</span>
-                            }
-                            <span class="mobile-sku-desc" [class.hide-mobile-desc]="mobileCols().desc" [title]="sku.skuDescription">{{ sku.skuDescription }}</span>
+                            <div class="material-cell-content">
+                              @if (sku.status === 'MISMATCH' && sku.sapBatches.length > 0) {
+                                <button type="button" 
+                                        class="btn-triangle-toggle" 
+                                        [class.is-resolved]="hasSkuReason(sku)"
+                                        [class.is-expanded]="isReasonExpanded(sku)"
+                                        (click)="toggleReasonExpand(sku)"
+                                        [title]="hasSkuReason(sku) ? 'คลิกปุ่มสามเหลี่ยมเพื่อดู/แก้ไขสาเหตุ (กรอกสาเหตุแล้ว)' : 'คลิกปุ่มสามเหลี่ยมเพื่อระบุสาเหตุการเปลี่ยนล็อต (ยังไม่กรอกสาเหตุ)'">
+                                  <svg class="triangle-icon" viewBox="0 0 24 24" fill="currentColor">
+                                    <path d="M8 5v14l11-7z"/>
+                                  </svg>
+                                </button>
+                              }
+                              <div class="material-text-wrap">
+                                <span class="code-text font-semibold text-emerald-dark">{{ sku.material }}</span>
+                                @if (sku.item) {
+                                  <span class="item-tag-code">({{ sku.item }})</span>
+                                }
+                                <span class="mobile-sku-desc" [class.hide-mobile-desc]="mobileCols().desc" [title]="sku.skuDescription">{{ sku.skuDescription }}</span>
+                              </div>
+                            </div>
                           </td>
                           <td class="col-desc">
                             <span class="item-desc" [title]="sku.skuDescription">{{ sku.skuDescription }}</span>
@@ -415,7 +492,8 @@
                                        [class.chip-pending]="sku.sapBatches.length === 0"
                                        [class.chip-matched]="sku.sapBatches.length > 0 && pb.match && pb.qtyMatch"
                                        [class.chip-qty-mismatch]="sku.sapBatches.length > 0 && pb.match && !pb.qtyMatch"
-                                       [class.chip-mismatched]="sku.sapBatches.length > 0 && !pb.match">
+                                       [class.chip-mismatched]="sku.sapBatches.length > 0 && !pb.match && !hasSkuReason(sku)"
+                                       [class.chip-mismatched-resolved]="sku.sapBatches.length > 0 && !pb.match && hasSkuReason(sku)">
                                     <span class="chip-batch-code">{{ pb.batch }}</span>
                                     @if (pb.qty) {
                                       <span class="chip-qty">({{ pb.qty }} {{ pb.unit || (sku.deliveryQuantityUnit === 'PAC' ? 'แพ็ค' : 'ลัง') }})</span>
@@ -433,13 +511,15 @@
                                     <span class="code-text font-bold"
                                           [class.text-emerald]="sb.match && sb.qtyMatch"
                                           [class.text-amber]="sb.match && !sb.qtyMatch"
-                                          [class.text-rose]="!sb.match">
+                                          [class.text-sky]="!sb.match && hasSkuReason(sku)"
+                                          [class.text-rose]="!sb.match && !hasSkuReason(sku)">
                                       {{ sb.batch }}
                                     </span>
                                     @if (sb.qty) {
                                       <span class="sap-batch-qty"
                                             [class.text-amber]="sb.match && !sb.qtyMatch"
-                                            [class.text-rose]="!sb.match">
+                                            [class.text-sky]="!sb.match && hasSkuReason(sku)"
+                                            [class.text-rose]="!sb.match && !hasSkuReason(sku)">
                                         ({{ sb.qty }} {{ sku.deliveryQuantityUnit === 'PAC' ? 'แพ็ค' : 'ลัง' }})
                                       </span>
                                     }
@@ -463,8 +543,34 @@
                               <span class="status-badge badge-match">ตรงตามแนะนำ</span>
                             } @else if (sku.status === 'QTY_MISMATCH') {
                               <span class="status-badge badge-qty-mismatch" title="ตรงตามแนะนำแต่จำนวนไม่ตรง">ตรงตามแนะนำแต่จำนวนไม่ตรง</span>
+                            } @else if (hasSkuReason(sku)) {
+                              <!-- สถานะย่อย: เปลี่ยนล็อตแบบกรอกสาเหตุแล้ว (สีฟ้า) -->
+                              <button type="button" 
+                                      class="status-badge badge-mismatch-resolved btn-badge-toggle"
+                                      [class.is-active]="isReasonExpanded(sku)"
+                                      (click)="toggleReasonExpand(sku)"
+                                      title="คลิกเพื่อดูหรือแก้ไขสาเหตุที่บันทึกแล้ว">
+                                <span>เปลี่ยนล็อตแบบกรอกสาเหตุแล้ว</span>
+                                <svg class="badge-triangle-icon" [class.is-expanded]="isReasonExpanded(sku)" viewBox="0 0 24 24" fill="currentColor">
+                                  <path d="M8 5v14l11-7z"/>
+                                </svg>
+                              </button>
+                              <div class="status-reason-chip chip-resolved" [title]="getSkuReason(sku).reasonLabel + (getSkuReason(sku).customText ? ': ' + getSkuReason(sku).customText : '')">
+                                <span class="chip-dot"></span>
+                                <span class="chip-text">{{ getSkuReason(sku).reasonId === 'OTHER' ? (getSkuReason(sku).customText || 'อื่นๆ') : getSkuReason(sku).reasonLabel }}</span>
+                              </div>
                             } @else {
-                              <span class="status-badge badge-mismatch">เปลี่ยนล็อต</span>
+                              <!-- สถานะย่อย: เปลี่ยนล็อตแบบยังไม่กรอกสาเหตุ (สีแดงเดิม) -->
+                              <button type="button" 
+                                      class="status-badge badge-mismatch btn-badge-toggle"
+                                      [class.is-active]="isReasonExpanded(sku)"
+                                      (click)="toggleReasonExpand(sku)"
+                                      title="คลิกเพื่อระบุสาเหตุการเปลี่ยนล็อต">
+                                <span>เปลี่ยนล็อตแบบยังไม่กรอกสาเหตุ</span>
+                                <svg class="badge-triangle-icon" [class.is-expanded]="isReasonExpanded(sku)" viewBox="0 0 24 24" fill="currentColor">
+                                  <path d="M8 5v14l11-7z"/>
+                                </svg>
+                              </button>
                             }
                           </td>
                           <td class="col-action text-center">
@@ -480,6 +586,106 @@
                             </button>
                           </td>
                         </tr>
+
+                        <!-- Expandable Reason Row Directly Underneath the Material Row -->
+                        @if (sku.status === 'MISMATCH' && sku.sapBatches.length > 0 && isReasonExpanded(sku)) {
+                          <tr class="sku-expand-reason-row" [class.is-resolved]="hasSkuReason(sku)">
+                            <td colspan="8" class="expand-reason-cell">
+                              <div class="expand-reason-container" [class.is-resolved]="hasSkuReason(sku)">
+                                <div class="expand-reason-header">
+                                  <div class="expand-header-left">
+                                    <span class="expand-triangle-badge" [class.badge-sky]="hasSkuReason(sku)">
+                                      <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor">
+                                        <path d="M8 5v14l11-7z"/>
+                                      </svg>
+                                    </span>
+                                    <span class="expand-title">สาเหตุการเปลี่ยนล็อตสำหรับ Material: <strong>{{ sku.material }}</strong>@if (sku.item) { <span class="text-rose-dark"> (Item: {{ sku.item }})</span> }</span>
+                                    <span class="expand-sku-name">{{ sku.skuDescription }}</span>
+                                  </div>
+
+                                  <div class="expand-header-right">
+                                    @if (hasSkuReason(sku)) {
+                                      <div class="expand-saved-indicator">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                                          <polyline points="20 6 9 17 4 12"/>
+                                        </svg>
+                                        <span>เปลี่ยนล็อตแบบกรอกสาเหตุแล้ว</span>
+                                      </div>
+                                      <button type="button" class="btn-clear-reason" (click)="clearSkuReason(sku)" title="ล้างการเลือกสาเหตุเพื่อกลับเป็นยังไม่กรอกสาเหตุ">
+                                        ล้างสาเหตุ
+                                      </button>
+                                    }
+                                    <button type="button" class="btn-close-expand" (click)="toggleReasonExpand(sku)" title="ยกเลิกและปิดส่วนนี้">
+                                      ✕ ยกเลิก
+                                    </button>
+                                  </div>
+                                </div>
+
+                                <div class="expand-radio-grid">
+                                  @for (opt of mismatchReasonOptions; track opt.id) {
+                                    <label class="expand-radio-card" 
+                                           [class.is-selected]="getSkuReason(sku).reasonId === opt.id"
+                                           (click)="onCardClick(sku, opt.id, opt.label, $event)">
+                                      <input 
+                                        type="radio" 
+                                        class="expand-radio-input"
+                                        [name]="'expand_reason_' + sku.do + '_' + sku.material + '_' + (sku.item || '')"
+                                        [value]="opt.id"
+                                        [checked]="getSkuReason(sku).reasonId === opt.id"
+                                        (change)="setSkuReason(sku, opt.id, opt.label)"
+                                      />
+                                      <span class="expand-radio-circle"></span>
+                                      <span class="expand-radio-text">{{ opt.label }}</span>
+                                    </label>
+                                  }
+
+                                  <!-- ตัวเลือก: อื่นๆ (กรอกสาเหตุเอง) -->
+                                  <label class="expand-radio-card" [class.is-selected]="getSkuReason(sku).reasonId === 'OTHER'">
+                                    <input 
+                                      type="radio" 
+                                      class="expand-radio-input"
+                                      [name]="'expand_reason_' + sku.do + '_' + sku.material + '_' + (sku.item || '')"
+                                      value="OTHER"
+                                      [checked]="getSkuReason(sku).reasonId === 'OTHER'"
+                                      (change)="setSkuReason(sku, 'OTHER', 'อื่นๆ')"
+                                    />
+                                    <span class="expand-radio-circle"></span>
+                                    <span class="expand-radio-text">อื่นๆ (ระบุสาเหตุเอง)</span>
+                                  </label>
+                                </div>
+
+                                @if (getSkuReason(sku).reasonId === 'OTHER') {
+                                  <div class="expand-custom-input-box">
+                                    <label class="custom-input-label">
+                                      <span>โปรดพิมพ์ระบุรายละเอียดสาเหตุ:</span>
+                                    </label>
+                                    <div class="custom-input-row">
+                                      <input 
+                                        type="text" 
+                                        class="expand-custom-input"
+                                        placeholder="พิมพ์ระบุสาเหตุการเปลี่ยนล็อตที่นี่... (พิมพ์เสร็จแล้วกด Enter หรือคลิกบันทึกยืนยัน)"
+                                        [value]="getSkuReason(sku).customText || ''"
+                                        (input)="setSkuCustomReason(sku, $event)"
+                                        (keydown.enter)="confirmCustomReason(sku)"
+                                        maxlength="200"
+                                      />
+                                      <button 
+                                        type="button" 
+                                        class="btn-confirm-custom"
+                                        (click)="confirmCustomReason(sku)"
+                                        title="บันทึกสาเหตุและปิดลิสต์วิว">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                                          <polyline points="20 6 9 17 4 12"/>
+                                        </svg>
+                                        <span>บันทึกยืนยัน</span>
+                                      </button>
+                                    </div>
+                                  </div>
+                                }
+                              </div>
+                            </td>
+                          </tr>
+                        }
                       }
                     </tbody>
                   </table>
@@ -557,8 +763,10 @@
                     <span class="status-badge badge-match">ตรงตามแนะนำ</span>
                   } @else if (active.sku.status === 'QTY_MISMATCH') {
                     <span class="status-badge badge-qty-mismatch">ตรงตามแนะนำแต่จำนวนไม่ตรง</span>
+                  } @else if (hasSkuReason(active.sku)) {
+                    <span class="status-badge badge-mismatch-resolved">เปลี่ยนล็อตแบบกรอกสาเหตุแล้ว</span>
                   } @else {
-                    <span class="status-badge badge-mismatch">เปลี่ยนล็อต</span>
+                    <span class="status-badge badge-mismatch">เปลี่ยนล็อตแบบยังไม่กรอกสาเหตุ</span>
                   }
                 </div>
               </div>
@@ -592,7 +800,8 @@
                       <div class="modal-batch-chip"
                            [class.chip-matched]="active.sku.sapBatches.length > 0 && pb.match && pb.qtyMatch"
                            [class.chip-qty-mismatch]="active.sku.sapBatches.length > 0 && pb.match && !pb.qtyMatch"
-                           [class.chip-mismatched]="active.sku.sapBatches.length > 0 && !pb.match">
+                           [class.chip-mismatched]="active.sku.sapBatches.length > 0 && !pb.match && !hasSkuReason(active.sku)"
+                           [class.chip-mismatched-resolved]="active.sku.sapBatches.length > 0 && !pb.match && hasSkuReason(active.sku)">
                         <span class="chip-code">{{ pb.batch }}</span>
                         @if (pb.qty) {
                           <span class="chip-qty">({{ pb.qty }} {{ pb.unit || (active.sku.deliveryQuantityUnit === 'PAC' ? 'แพ็ค' : 'ลัง') }})</span>
@@ -618,7 +827,8 @@
                       <div class="modal-batch-chip"
                            [class.chip-matched]="sb.match && sb.qtyMatch"
                            [class.chip-qty-mismatch]="sb.match && !sb.qtyMatch"
-                           [class.chip-mismatched]="!sb.match">
+                           [class.chip-mismatched]="!sb.match && !hasSkuReason(active.sku)"
+                           [class.chip-mismatched-resolved]="!sb.match && hasSkuReason(active.sku)">
                         <span class="chip-code">{{ sb.batch }}</span>
                         @if (sb.qty) {
                           <span class="chip-qty">({{ sb.qty }} {{ active.sku.deliveryQuantityUnit === 'PAC' ? 'แพ็ค' : 'ลัง' }})</span>
@@ -634,6 +844,74 @@
               </div>
             </div>
           </div>
+
+          <!-- Mismatch Reason Section in Modal -->
+          @if (active.sku.status === 'MISMATCH' && active.sku.sapBatches.length > 0) {
+            <div class="modal-reason-section" [class.is-resolved]="hasSkuReason(active.sku)">
+              <div class="modal-reason-head">
+                <div class="head-icon-title">
+                  <span class="modal-reason-dot" [class.dot-sky]="hasSkuReason(active.sku)"></span>
+                  <h4 class="section-heading" [style.color]="hasSkuReason(active.sku) ? '#0284c7' : '#be123c'" style="margin: 0;">สาเหตุการเปลี่ยนล็อต (Lot Change Reason)</h4>
+                </div>
+                <span class="reason-subtag">เฉพาะสถานะเปลี่ยนล็อต</span>
+              </div>
+
+              <div class="mismatch-reason-card modal-variant">
+                <div class="reason-radio-list">
+                  @for (opt of mismatchReasonOptions; track opt.id) {
+                    <label class="reason-radio-item" [class.is-checked]="getSkuReason(active.sku).reasonId === opt.id">
+                      <input 
+                        type="radio" 
+                        class="reason-radio-input"
+                        [name]="'modal_reason_' + active.sku.do + '_' + active.sku.material + '_' + (active.sku.item || '')"
+                        [value]="opt.id"
+                        [checked]="getSkuReason(active.sku).reasonId === opt.id"
+                        (change)="setSkuReason(active.sku, opt.id, opt.label)"
+                      />
+                      <span class="radio-circle"></span>
+                      <span class="radio-label-text">{{ opt.label }}</span>
+                    </label>
+                  }
+
+                  <!-- ตัวเลือก: อื่นๆ (กรอกสาเหตุเอง) -->
+                  <label class="reason-radio-item" [class.is-checked]="getSkuReason(active.sku).reasonId === 'OTHER'">
+                    <input 
+                      type="radio" 
+                      class="reason-radio-input"
+                      [name]="'modal_reason_' + active.sku.do + '_' + active.sku.material + '_' + (active.sku.item || '')"
+                      value="OTHER"
+                      [checked]="getSkuReason(active.sku).reasonId === 'OTHER'"
+                      (change)="setSkuReason(active.sku, 'OTHER', 'อื่นๆ')"
+                    />
+                    <span class="radio-circle"></span>
+                    <span class="radio-label-text">อื่นๆ (ระบุสาเหตุเอง)</span>
+                  </label>
+
+                  @if (getSkuReason(active.sku).reasonId === 'OTHER') {
+                    <div class="custom-reason-box">
+                      <input 
+                        type="text" 
+                        class="custom-reason-input"
+                        placeholder="พิมพ์ระบุสาเหตุการเปลี่ยนล็อต..."
+                        [value]="getSkuReason(active.sku).customText || ''"
+                        (input)="setSkuCustomReason(active.sku, $event)"
+                        maxlength="150"
+                      />
+                    </div>
+                  }
+                </div>
+
+                @if (getSkuReason(active.sku).reasonId) {
+                  <div class="reason-saved-hint">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                      <polyline points="20 6 9 17 4 12"/>
+                    </svg>
+                    <span>บันทึกสาเหตุเรียบร้อย</span>
+                  </div>
+                }
+              </div>
+            </div>
+          }
         </div>
 
         <!-- Footer -->

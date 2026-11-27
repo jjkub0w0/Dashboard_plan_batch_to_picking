@@ -70,6 +70,7 @@ export class TrendService {
   private readonly snapshotsDir: string;
   private readonly dataLoader: DataLoaderService;
   private readonly calculator: CalculationService;
+  private dailyTrendCache = new Map<string, DailyTrendItem>();
 
   constructor(
     snapshotsDir?: string,
@@ -83,10 +84,18 @@ export class TrendService {
 
   /**
    * ล้าง In-memory cache เพื่อให้คำนวณใหม่เมื่อมี snapshot ใหม่
+   * @param date ถ้าระบุ (YYYY-MM-DD) จะทิ้งเฉพาะแคชของวันนั้น (snapshot วันนั้นถูกเขียนใหม่)
+   *             ถ้าไม่ระบุจะล้างทั้งตาราง — จำเป็นเพราะเอนทรีถูกเก็บเฉพาะวันในอดีต
+   *             (date < today) การ delete เฉพาะ "วันนี้" จึงไม่เคยลบของเสียออกมาได้เลย
    */
-  public clearCache(): void {
+  public clearCache(date?: string): void {
     this.cache = null;
     this.lastScannedTime = 0;
+    if (date) {
+      this.dailyTrendCache.delete(date);
+    } else {
+      this.dailyTrendCache.clear();
+    }
   }
 
   /**
@@ -104,8 +113,8 @@ export class TrendService {
    */
   public async getDailyTrends(force = false): Promise<TrendsSummary> {
     const now = Date.now();
-    // Cache มีอายุ 60 วินาที ถ้าไม่ force
-    if (!force && this.cache && now - this.lastScannedTime < 60_000) {
+    // Cache มีอายุ 10 นาที ถ้าไม่ force เพื่อลดภาระการอ่าน snapshot ซ้ำซ้อน
+    if (!force && this.cache && now - this.lastScannedTime < 600_000) {
       return this.cache;
     }
 
@@ -136,9 +145,16 @@ export class TrendService {
       }
 
       const daily: DailyTrendItem[] = [];
+      const todayStr = new Date().toLocaleDateString('en-CA');
 
       for (const fileName of dateFiles) {
         const date = fileName.replace('.json', '');
+
+        // หากเป็นวันที่ในอดีต (date < todayStr) และมีในแคชแล้ว ให้นำผลลัพธ์มาใช้ทันที ไม่ต้องอ่านไฟล์ดิบซ้ำ
+        if (date < todayStr && this.dailyTrendCache.has(date)) {
+          daily.push(this.dailyTrendCache.get(date)!);
+          continue;
+        }
 
         try {
           const rawItems = await this.dataLoader.loadPickingData(date);
@@ -177,7 +193,7 @@ export class TrendService {
           const soMatchPct = totalSOs > 0 ? Number(((matchedSOs / totalSOs) * 100).toFixed(1)) : 0;
           const soMismatchedPct = totalSOs > 0 ? Number(((mismatchedSOs / totalSOs) * 100).toFixed(1)) : 0;
 
-          daily.push({
+          const item: DailyTrendItem = {
             date,
             totalQty,
             matchedQty,
@@ -200,7 +216,12 @@ export class TrendService {
             pendingLines,
             lineMatchPct,
             lineMismatchedPct,
-          });
+          };
+
+          if (date < todayStr) {
+            this.dailyTrendCache.set(date, item);
+          }
+          daily.push(item);
         } catch (readErr: any) {
           log.warn(`ไม่สามารถคำนวณข้อมูลแนวโน้ม snapshot ${fileName}: ${readErr.message}`);
         }

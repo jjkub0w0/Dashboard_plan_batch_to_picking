@@ -1,6 +1,8 @@
 import cron, { ScheduledTask } from 'node-cron';
 import { syncService } from './sync.service.js';
 import { DataLoaderService } from './data-loader.service.js';
+import { riskBriefService } from './risk-brief.service.js';
+import { eventsService } from './events.service.js';
 import { getTodayDateStr } from '../utils/date.js';
 import { createLogger } from '../utils/logger.js';
 
@@ -114,6 +116,20 @@ export class SchedulerService {
         );
       }
       log.info(`[AutoSync] รอบถัดไปจะเริ่มเวลา: ${this.getNextRunTime()}`);
+
+      // Morning Risk Brief: รอบแรกของช่วงเช้า (07:00-11:00) ที่ sync สำเร็จ
+      // -> สร้าง brief ของวันนี้ + push SSE ให้ทุกหน้าจอ (ครั้งเดียวต่อวัน, fire-and-forget)
+      if (riskBriefService.morningBroadcastDue(todayDate)) {
+        riskBriefService.getBrief(todayDate, true).then((brief) => {
+          riskBriefService.markBroadcast(todayDate);
+          eventsService.broadcastRiskBrief({
+            date: todayDate,
+            expectedMismatchQty: brief.expectedMismatchQty,
+            highRiskLines: brief.highRiskLines,
+            baselinePct: brief.baselinePct,
+          });
+        }).catch((e: any) => log.warn(`[RiskBrief] สร้าง brief เช้าไม่สำเร็จ (ไม่ใช่เรื่องคอขาดบาดตาย): ${e?.message}`));
+      }
     } catch (err: any) {
       log.error(`[AutoSync] ❌ เกิดข้อผิดพลาดในการดึงข้อมูลอัตโนมัติสำหรับวันที่ ${todayDate}:`, err?.message || err);
     } finally {

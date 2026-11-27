@@ -15,7 +15,7 @@ const log = createLogger('data-loader');
  * แล้วผู้ใช้เลื่อนปฏิทินย้อนหลังหลายสิบวัน — แต่ละวันเก็บ array หลาย MB)
  * ใช้ eviction แบบ oldest-insertion (Map รักษาลำดับการ insert)
  */
-const MAX_CACHED_DATES = 14;
+const MAX_CACHED_DATES = 90;
 
 function setCacheBounded<T>(map: Map<string, T>, key: string, value: T): void {
   if (map.has(key)) map.delete(key);
@@ -444,6 +444,8 @@ export class DataLoaderService {
         shipToParty,
         shipToFullName,
         storageLocation,
+        // DistributionChannel มาจาก SAP (20=MT, 61=HORECA, 30/32=IBD, 99=ขาย DC ฯลฯ)
+        distributionChannel: cleanString(r.DistributionChannel || r.distributionChannel || ''),
         firstBatch: normalizedFirstBatch.length > 0 ? normalizedFirstBatch : (isNoPlan ? [{ Batch: NO_PLAN_BATCH, QTY: qty }] : []),
         firstBatchStr,
         item: itemVal,

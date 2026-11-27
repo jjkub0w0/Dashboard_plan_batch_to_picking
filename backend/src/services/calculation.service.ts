@@ -386,8 +386,12 @@ export class CalculationService {
           customer: r.customer,
           itemCode: r.itemCode,
           stdDesc: r.stdDesc,
+          distributionChannel: String(r.distributionChannel ?? '').trim(),
           batchPlan: r.batchPlan,
           vrfyBatch: r.vrfyBatch,
+          // แผน lot ทั้งหมด (หลาย lot คั่นด้วย ,) — ให้ mail/report แสดงครบ
+          // ไม่ใช่แค่ batchPlan ตัวเดียวแบบเดิม (ผู้ใช้ขอ 2568-11-18)
+          planBatches: (r as any).firstBatchStr || r.batchPlan,
           qty: r.qty,
           swapType: isSwapInPlan ? 'สลับล็อตในแผน' : 'จ่ายล็อตนอกแผน',
         });

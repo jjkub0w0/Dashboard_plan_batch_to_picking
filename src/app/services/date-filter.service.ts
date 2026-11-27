@@ -1,10 +1,12 @@
-import { Injectable, signal, computed } from '@angular/core';
+import { Injectable, inject, signal, computed } from '@angular/core';
 import { getApiUrl } from '../config/api.config';
+import { RiskBriefService } from './risk-brief.service';
 
 @Injectable({
   providedIn: 'root',
 })
 export class DateFilterService {
+  private readonly riskBrief = inject(RiskBriefService);
   // Current selected date object signal (defaults to วันปัจจุบัน)
   readonly selectedDate = signal<Date>(new Date());
 
@@ -29,6 +31,11 @@ export class DateFilterService {
    * ข้อมูลการอัปเดตอัตโนมัติล่าสุด เช่น "อัปเดตข้อมูลอัตโนมัติแล้ว (11:30 น.)"
    */
   readonly lastAutoUpdateInfo = signal<string | null>(null);
+
+  /**
+   * Signal แจ้งเตือนเมื่อมีเหตุการณ์อัปเดตสาเหตุเปลี่ยนล็อตจากเซิร์ฟเวอร์แบบ Real-time
+   */
+  readonly mismatchReasonsUpdated = signal<{ date: string; reasons: Record<string, any> } | null>(null);
 
   /**
    * สั่งให้ Component ทุกหน้าทำการรีเฟรชข้อมูล
@@ -154,6 +161,12 @@ export class DateFilterService {
           const data = JSON.parse(event.data);
           if (data && data.type === 'DATA_SYNC_COMPLETED') {
             this.handleDataSyncEvent(data);
+          } else if (data && data.type === 'RISK_BRIEF_READY') {
+            // Morning Risk Brief ของวันใหม่พร้อมแล้ว — โหลดเต็ม + เด้ง chip บน header
+            // (backend push ครั้งเดียวต่อวัน ช่วงเช้า)
+            this.riskBrief.onRiskBriefReady();
+          } else if (data && data.type === 'MISMATCH_REASONS_UPDATED') {
+            this.mismatchReasonsUpdated.set({ date: data.date, reasons: data.reasons });
           }
         } catch { /* ignore */ }
       };

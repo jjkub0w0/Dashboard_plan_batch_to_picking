@@ -27,6 +27,16 @@ export const routes: Routes = [
     title: 'กราฟแนวโน้มความถูกต้องของ Batch - Plan Batch to Picking'
   },
   {
+    path: 'ai-chat',
+    loadComponent: () => import('./pages/ai-chat/ai-chat').then(m => m.AiChatComponent),
+    title: 'AI Assistant - สนทนากับ AI - Plan Batch to Picking'
+  },
+  {
+    path: 'risk-brief',
+    loadComponent: () => import('./pages/risk-brief/risk-brief').then(m => m.RiskBriefComponent),
+    title: 'Morning Risk Brief - ความเสี่ยงวันนี้ - Plan Batch to Picking'
+  },
+  {
     path: '**',
     redirectTo: ''
   }

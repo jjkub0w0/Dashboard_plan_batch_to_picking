@@ -10,6 +10,24 @@ export interface DataUpdateEvent {
   timestamp: number;
 }
 
+/** เหตุการณ์แจ้งเตือนช่วงเช้า: brief ความเสี่ยงหยิบผิดล็อตของวันนี้พร้อมแล้ว */
+export interface RiskBriefEvent {
+  type: 'RISK_BRIEF_READY';
+  date: string;
+  expectedMismatchQty: number;
+  highRiskLines: number;
+  baselinePct: number;
+  timestamp: number;
+}
+
+/** เหตุการณ์แจ้งเตือน: มีการอัปเดตสาเหตุเปลี่ยนล็อต (เช่น เลือกสาเหตุ, แก้ไขข้อความ, ล้างเป็นไม่ระบุ) */
+export interface MismatchReasonsUpdateEvent {
+  type: 'MISMATCH_REASONS_UPDATED';
+  date: string;
+  reasons: Record<string, any>;
+  timestamp: number;
+}
+
 export class EventsService {
   private clients = new Set<Response>();
 
@@ -66,6 +84,43 @@ export class EventsService {
     const message = `data: ${JSON.stringify(eventData)}\n\n`;
     log.info(`บรอดแคสต์แจ้งเตือนข้อมูลอัปเดต (${date}, changed=${isDataChanged}) ไปยัง ${this.clients.size} clients`);
 
+    for (const client of this.clients) {
+      try {
+        client.write(message);
+      } catch {
+        this.clients.delete(client);
+      }
+    }
+  }
+
+  /**
+   * แจ้งช่วงเช้า: Morning Risk Brief ของวันนี้พร้อมแล้ว (header จะเด้ง badge)
+   */
+  public broadcastRiskBrief(brief: { date: string; expectedMismatchQty: number; highRiskLines: number; baselinePct: number }): void {
+    const eventData: RiskBriefEvent = { type: 'RISK_BRIEF_READY', ...brief, timestamp: Date.now() };
+    const message = `data: ${JSON.stringify(eventData)}\n\n`;
+    log.info(`บรอดแคสต์ RISK_BRIEF_READY (${brief.date}) ไปยัง ${this.clients.size} clients`);
+    for (const client of this.clients) {
+      try {
+        client.write(message);
+      } catch {
+        this.clients.delete(client);
+      }
+    }
+  }
+
+  /**
+   * กระจายแจ้งเตือนเมื่อมีการบันทึกหรือเปลี่ยนแปลงสาเหตุเปลี่ยนล็อต
+   */
+  public broadcastReasonsUpdate(date: string, reasons: Record<string, any>): void {
+    const eventData: MismatchReasonsUpdateEvent = {
+      type: 'MISMATCH_REASONS_UPDATED',
+      date,
+      reasons,
+      timestamp: Date.now(),
+    };
+    const message = `data: ${JSON.stringify(eventData)}\n\n`;
+    log.info(`บรอดแคสต์ MISMATCH_REASONS_UPDATED (${date}, count=${Object.keys(reasons || {}).length}) ไปยัง ${this.clients.size} clients`);
     for (const client of this.clients) {
       try {
         client.write(message);

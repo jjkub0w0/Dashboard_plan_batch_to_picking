@@ -828,7 +828,8 @@ export class SyncService {
           fileSize = (await fsp.stat(snapshotPath)).size;
           try { this.afterSnapshotWrite?.(cleanDate); } catch { /* hook must never break the pipeline */ }
           log.info(`[SAVE] จัดเก็บไฟล์ JSON เรียบร้อย (ข้อมูลเปลี่ยนแปลง): ${snapshotPath} (${(fileSize / 1024).toFixed(1)} KB)`);
-          trendService.clearCache();
+          // clear เฉพาะวันที่ถูกเขียนใหม่ — cache เอนทรีอื่นยังใช้ได้เลยไม่ต้องสแกนทั้งคลัง
+          trendService.clearCache(cleanDate);
         } else {
           fileSize = (await fsp.stat(snapshotPath)).size;
           log.info(`[UNCHANGED] ข้อมูลเหมือนเดิม ไม่มีการเปลี่ยนแปลง ข้ามการเขียนไฟล์ (${snapshotPath})`);

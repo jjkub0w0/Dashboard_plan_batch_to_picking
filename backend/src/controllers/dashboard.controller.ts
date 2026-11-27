@@ -5,6 +5,7 @@ import { databaseService } from '../services/database.service.js';
 import { syncService } from '../services/sync.service.js';
 import { trendService } from '../services/trend.service.js';
 import { ExcelExportService } from '../services/excel-export.service.js';
+import { eventsService } from '../services/events.service.js';
 import { getTodayDateStr, tryNormalizeDate } from '../utils/date.js';
 import { createLogger } from '../utils/logger.js';
 
@@ -171,17 +172,18 @@ export class DashboardController {
   };
 
   /**
-   * GET /api/export/excel
+   * GET/POST /api/export/excel
    * ส่งออกรายงานแดชบอร์ดในรูปแบบ Excel (.xlsx) ที่คำนวณและจัดรูปแบบด้วย Python
-   * โดยดึงข้อมูลตามวันที่ที่เลือกในระบบ (READ-ONLY)
+   * โดยดึงข้อมูลตามวันที่ที่เลือกในระบบ (READ-ONLY) พร้อมแนบสาเหตุการเปลี่ยนล็อต
    */
   exportExcel = async (req: Request, res: Response): Promise<void> => {
     try {
-      const dateParam = requestedDate(req);
+      const dateParam = (req.body && req.body.date) ? req.body.date : requestedDate(req);
       const cleanDate = toPlainDate(dateParam);
+      const customReasons = req.body && req.body.reasons ? req.body.reasons : undefined;
 
-      log.info(`Requesting Excel export for date: ${cleanDate}`);
-      const result = await this.excelExportService.generateDashboardExcel(cleanDate);
+      log.info(`Requesting Excel export for date: ${cleanDate}${customReasons ? ` with ${Object.keys(customReasons).length} reasons` : ''}`);
+      const result = await this.excelExportService.generateDashboardExcel(cleanDate, customReasons);
 
       res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
       res.setHeader('Content-Disposition', `attachment; filename="${result.fileName}"`);
@@ -233,16 +235,17 @@ export class DashboardController {
   };
 
   /**
-   * GET /api/export/excel/out-dhl
+   * GET/POST /api/export/excel/out-dhl
    * ส่งออกรายงาน Excel (.xlsx) สำหรับรายการข้อมูลนอกเหนือจากระบบ TMS
    */
   exportOutDhlExcel = async (req: Request, res: Response): Promise<void> => {
     try {
-      const dateParam = requestedDate(req);
+      const dateParam = (req.body && req.body.date) ? req.body.date : requestedDate(req);
       const cleanDate = toPlainDate(dateParam);
+      const customReasons = req.body && req.body.reasons ? req.body.reasons : undefined;
 
-      log.info(`Requesting Non-TMS Excel export for date: ${cleanDate}`);
-      const result = await this.excelExportService.generateOutDhlDashboardExcel(cleanDate);
+      log.info(`Requesting Non-TMS Excel export for date: ${cleanDate}${customReasons ? ` with ${Object.keys(customReasons).length} reasons` : ''}`);
+      const result = await this.excelExportService.generateOutDhlDashboardExcel(cleanDate, customReasons);
 
       res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
       res.setHeader('Content-Disposition', `attachment; filename="${result.fileName}"`);
@@ -250,6 +253,54 @@ export class DashboardController {
       res.send(result.buffer);
     } catch (err: any) {
       log.error('Error in exportOutDhlExcel:', err);
+      res.status(500).json({
+        success: false,
+        error: err.message,
+      });
+    }
+  };
+
+  /**
+   * GET /api/mismatch-reasons
+   * ดึงรายการสาเหตุการเปลี่ยนล็อตที่บันทึกไว้สำหรับวันที่ระบุ
+   */
+  getMismatchReasons = async (req: Request, res: Response): Promise<void> => {
+    try {
+      const dateParam = requestedDate(req);
+      const cleanDate = toPlainDate(dateParam);
+      const reasons = await this.excelExportService.loadReasonsFromDisk(cleanDate);
+      res.json({
+        success: true,
+        date: cleanDate,
+        reasons,
+      });
+    } catch (err: any) {
+      log.error('Error in getMismatchReasons:', err);
+      res.status(500).json({
+        success: false,
+        error: err.message,
+      });
+    }
+  };
+
+  /**
+   * POST /api/mismatch-reasons
+   * บันทึกรายการสาเหตุการเปลี่ยนล็อตลงดิสก์
+   */
+  saveMismatchReasons = async (req: Request, res: Response): Promise<void> => {
+    try {
+      const dateParam = req.body?.date ? req.body.date : requestedDate(req);
+      const cleanDate = toPlainDate(dateParam);
+      const reasons = req.body?.reasons || {};
+      await this.excelExportService.saveReasonsToDisk(cleanDate, reasons);
+      eventsService.broadcastReasonsUpdate(cleanDate, reasons);
+      res.json({
+        success: true,
+        date: cleanDate,
+        count: Object.keys(reasons).length,
+      });
+    } catch (err: any) {
+      log.error('Error in saveMismatchReasons:', err);
       res.status(500).json({
         success: false,
         error: err.message,

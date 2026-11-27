@@ -65,9 +65,10 @@ const rawDir = path.resolve(dataDir, 'raw');
 const uploadsDir = path.resolve(dataDir, 'uploads');
 const processedDir = path.resolve(dataDir, 'processed');
 const exportsDir = path.resolve(dataDir, 'exports');
+const reasonsDir = path.resolve(dataDir, 'reasons');
 
 // สร้างโฟลเดอร์อัตโนมัติหากยังไม่มี
-[dataDir, snapshotsDir, rawDir, uploadsDir, processedDir, exportsDir].forEach(d => {
+[dataDir, snapshotsDir, rawDir, uploadsDir, processedDir, exportsDir, reasonsDir].forEach(d => {
   if (!fs.existsSync(d)) {
     fs.mkdirSync(d, { recursive: true });
   }
@@ -92,6 +93,7 @@ export const config = {
   backendRoot,
   snapshotsDir,
   exportsDir,
+  reasonsDir,
   rawDir,
   uploadsDir,
   processedDir,
@@ -133,6 +135,16 @@ export const config = {
     // timeout ต่อ 1 request (ms) เดิม fetch() ไม่มี timeout ทีกาหนด -> ค้างนิรันดร์ได้
     timeout: envInt(process.env.S3_TIMEOUT, 30000),
   },
+  /**
+   * Ampolfood Dock Schedule API (ตารางนัดรถ + เวลา arrived/loaded จริงหน้างาน)
+   * auth: header X-API-Key (ค่าหลัก) + X-Admin-Key ส่งควบไปด้วยตามที่ระบบปลายทางกำหนด
+   */
+  ampolfood: {
+    baseUrl: cleanEnv(process.env.AMPOLFOOD_API_BASE_URL, ''),
+    apiKey: cleanEnv(process.env.AMPOLFOOD_API_KEY, ''),
+    adminKey: cleanEnv(process.env.AMPOLFOOD_ADMIN_KEY, ''),
+    timeout: envInt(process.env.AMPOLFOOD_TIMEOUT, 20000),
+  },
   /** standard SQL request timeout (ms) — a hung query must not pin a pool worker */
   dbRequestTimeout: envInt(process.env.DB_REQUEST_TIMEOUT, 60000),
   /**
@@ -157,6 +169,18 @@ export const config = {
   corsOriginsList: cleanEnv(process.env.CORS_ORIGINS)
     ? cleanEnv(process.env.CORS_ORIGINS).split(',').map((s) => s.trim()).filter(Boolean)
     : ['*'],
+  /**
+   * Local AI / LLM Configuration (Base_URL, ApiKey, Model)
+   */
+  ai: {
+    baseUrl: cleanEnv(process.env.Base_URL || process.env.BASE_URL || process.env.AI_BASE_URL, 'http://192.168.11.133:8000/v1'),
+    apiKey: cleanEnv(process.env.ApiKey || process.env.API_KEY || process.env.AI_API_KEY, ''),
+    model: cleanEnv(process.env.Model || process.env.MODEL || process.env.AI_MODEL, 'qwen3.8'),
+    // AI agent mode (tool-calling): เปิด/ปิดด้วย AI_AGENT=true|false ใน .env
+    // ค่า default = false (ผู้ใช้ประเมินแล้วชอบคำตอบแบบ knowledge-prompt เดิมกว่า
+    // ที่สั่ง 2568-11-17) — เปิด agent ชั่วคราวเพื่อทดสอบได้เสมอด้วย AI_AGENT=true
+    agent: cleanEnv(process.env.AI_AGENT, 'false').toLowerCase() === 'true',
+  },
 };
 
 // เตือนตอน startup ถ้าไม่มี SAP credentials (จะแค่ log ไม่ crash)
