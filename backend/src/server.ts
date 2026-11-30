@@ -10,6 +10,7 @@ import express from 'express';
 import cors from 'cors';
 import { databaseService } from './services/database.service.js';
 import { schedulerService } from './services/scheduler.service.js';
+import { dockScheduleService } from './services/dock-schedule.service.js';
 import { createLogger } from './utils/logger.js';
 
 const log = createLogger('server');
@@ -40,9 +41,24 @@ process.on('unhandledRejection', (reason: any) => {
 
 // Exception ที่ไม่มี try/catch ครอบ — state หลัง crash ไม่แน่นอน:
 // log ซ้ำ ปิด resource เท่าที่ปิดได้ แล้ว exit code 1 ให้ process manager (PM2/run.bat) restart
+// CRASH-LOG: เขียน stack ลงไฟล์ก่อนเสมอ — stdio ของ tsx child ต่อกับหน้าต่าง start.bat
+// ที่อาจถูกปิด/ถูก kill ทิ้งหลัง crash ทำให้หลักฐานหาย (watchdog นับถึง 9 แล้วยังไม่รู้สาเหตุ)
 let fatalErrorSeen = false;
 process.on('uncaughtException', (err: Error) => {
   log.error('UNCAUGHT EXCEPTION — กำลังปิด server อย่างปลอดภัย:', err);
+  try {
+    fs.appendFileSync(
+      path.join(path.dirname(config.snapshotsDir), 'logs', 'crash_log.jsonl'),
+      JSON.stringify({
+        ts: new Date(Date.now() + 7 * 3_600_000).toISOString().replace('Z', '+07:00'),
+        type: 'uncaughtException',
+        pid: process.pid,
+        message: err?.message,
+        stack: (err?.stack || '').slice(0, 4000),
+      }) + '\n',
+      'utf8',
+    );
+  } catch { /* ไฟล์ crash log เขียนไม่ได้ก็ไม่ควรทำให้ crash ซ้ำ */ }
   if (fatalErrorSeen) {
     log.error('พบ fatal ซ้ำซ้อน — exit ทันที');
     process.exit(1);
@@ -119,6 +135,10 @@ const apiServer = app.listen(PORT, HOST, () => {
   log.info(`  Batches   http://${SERVER_IP}:${PORT}/api/batches`);
   log.info(`  Sync      http://${SERVER_IP}:${PORT}/api/sync?date=YYYY-MM-DD`);
   log.info('=====================================================');
+  // อุ่น cache dock ล่วงหลัง (วันนี้/พรุ่งนี้/14 วันย้อนหลัง) — คำถาม dock แรก
+  // ตอบได้ทันที ไม่ต้องรอ fetch 15 วัน (เคยช้า ~40 วิตอน cache ว่าง)
+  void dockScheduleService.warmRecentDays().catch((e: any) =>
+    log.warn('warm dock cache ไม่สำเร็จ (ไม่กระทบการทำงาน):', e?.message));
 });
 // FIX: เดิม listen() ไม่มี error handler -> EADDRINUSE กลายเป็น uncaught exception
 // ทำให้ process crash ทั้งที่ frontend ยังเสิร์ฟได้ (แยกจากกันไม่ขาด)

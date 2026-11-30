@@ -4,6 +4,7 @@ import { filter, map } from 'rxjs';
 import { HttpClient } from '@angular/common/http';
 import { RouterModule, Router, NavigationEnd } from '@angular/router';
 import { DateFilterService } from '../../services/date-filter.service';
+import { RiskBriefService } from '../../services/risk-brief.service';
 import { getApiUrl } from '../../config/api.config';
 
 interface CalendarDay {
@@ -64,6 +65,17 @@ interface CalendarDay {
               </svg>
               <span>ข้อมูลนอกเหนือจากระบบ TMS</span>
             </a>
+            <a routerLink="/ai-chat" routerLinkActive="active" class="nav-tab-btn nav-tab-ai" aria-label="AI Chat" title="AI Chat - หน้าต่างพูดคุยกับ AI">
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 8V4H8"/>
+                <rect width="16" height="12" x="4" y="8" rx="2"/>
+                <path d="M2 14h2"/>
+                <path d="M20 14h2"/>
+                <path d="M15 13v2"/>
+                <path d="M9 13v2"/>
+              </svg>
+              <span>AI Chat</span>
+            </a>
           </nav>
         </div>
 
@@ -86,6 +98,13 @@ interface CalendarDay {
           </a>
 
           <!-- Button ดึงข้อมูลใหม่ -->
+          @if (riskBrief.morningAlert(); as alert) {
+            <a routerLink="/risk-brief" class="auto-update-chip risk-chip" (click)="riskBrief.dismissMorningAlert()"
+               title="Morning Risk Brief พร้อมแล้ว — คลิกเพื่อดู trip/SKU ที่ต้องกำชับวันนี้">
+              <span class="live-pulse risk-pulse"></span>
+              <span>⚠️ คาดว่าพลาดวันนี้ ~{{ alert.expectedMismatchQty.toLocaleString('th-TH') }} ชิ้น — เช็คก่อนรถออก</span>
+            </a>
+          }
           <button
             type="button"
             class="header-btn-sync"
@@ -293,6 +312,27 @@ interface CalendarDay {
             <span class="nav-item-text">ข้อมูลนอกเหนือจากระบบ TMS</span>
             <span class="nav-item-arrow">→</span>
           </a>
+
+          <a
+            routerLink="/ai-chat"
+            routerLinkActive="active"
+            (click)="closeMobileMenu()"
+            class="mobile-nav-item"
+            aria-label="ผู้ช่วย AI"
+          >
+            <div class="nav-item-icon">
+              <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 8V4H8"/>
+                <rect width="16" height="12" x="4" y="8" rx="2"/>
+                <path d="M2 14h2"/>
+                <path d="M20 14h2"/>
+                <path d="M15 13v2"/>
+                <path d="M9 13v2"/>
+              </svg>
+            </div>
+            <span class="nav-item-text">AI Chat</span>
+            <span class="nav-item-arrow">→</span>
+          </a>
         </nav>
       }
     </header>
@@ -409,6 +449,48 @@ interface CalendarDay {
         border-color: #34d399;
         box-shadow: 0 2px 8px rgba(16, 185, 129, 0.35);
       }
+    }
+
+    .nav-tab-btn.nav-tab-ai {
+      background: rgba(16, 185, 129, 0.18);
+      border-color: rgba(52, 211, 153, 0.45);
+      color: #ecfdf5;
+
+      svg {
+        color: #6ee7b7;
+      }
+
+      &:hover {
+        background: #047857;
+        color: #ffffff;
+        border-color: #10b981;
+        box-shadow: 0 0 10px rgba(16, 185, 129, 0.3);
+
+        svg {
+          color: #ffffff;
+        }
+      }
+
+      &.active {
+        background: #10b981;
+        color: #ffffff;
+        border-color: #34d399;
+        box-shadow: 0 2px 10px rgba(16, 185, 129, 0.4);
+
+        svg {
+          color: #ffffff;
+        }
+      }
+    }
+
+    .risk-chip {
+      background: rgba(217, 119, 6, 0.25) !important;
+      border-color: rgba(251, 191, 36, 0.7) !important;
+      color: #fef3c7 !important;
+      text-decoration: none;
+      max-width: 340px;
+
+      .risk-pulse { background-color: #fbbf24 !important; }
     }
 
     /* Right Section: Actions & Calendar */
@@ -904,6 +986,15 @@ interface CalendarDay {
       .date-picker-trigger { padding: 6px 10px; font-size: 0.8125rem; gap: 6px; }
     }
 
+    /* RISK-TAB-FIT: 5 nav tabs + chip ทำให้ right-section ล้น (วันที่ถูก clip) บนจอ
+       <=1400px — บีบ nav ให้แคบลง และกัน header container กลืนพื้นที่ขวาไม่ลงตัว */
+    @media (max-width: 1400px) {
+      .header-nav { gap: 3px; }
+      .nav-tab-btn { padding: 6px 8px; font-size: 0.76rem; gap: 4px; }
+    }
+    .right-section { flex-shrink: 1; min-width: 0; }
+    .risk-chip { overflow: hidden; text-overflow: ellipsis; }
+
     /* Tablet & Medium screens (<= 1120px, including iPad Pro 1024px, 941px):
        Keep header on a single sleek 64px row, hide desktop nav tabs, and display hamburger button */
     @media (max-width: 1120px) {
@@ -948,6 +1039,7 @@ interface CalendarDay {
 })
 export class HeaderComponent {
   readonly dateService = inject(DateFilterService);
+  readonly riskBrief = inject(RiskBriefService);
   private readonly http = inject(HttpClient);
   private readonly elRef = inject(ElementRef);
   private readonly router = inject(Router);

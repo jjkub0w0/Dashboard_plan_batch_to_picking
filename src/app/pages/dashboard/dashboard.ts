@@ -1,8 +1,9 @@
 import { Component, inject, signal, computed, effect, HostListener } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Router } from '@angular/router';
+import { Router, RouterModule } from '@angular/router';
 import { DateFilterService } from '../../services/date-filter.service';
 import { getApiUrl } from '../../config/api.config';
+import { cleanReasonLabel } from '../../constants/mismatch-reasons';
 
 export type DashboardSortColumn = 'so' | 'do' | 'trip' | 'type' | 'sku' | 'qty' | 'match' | 'qtyMismatch' | 'mismatch' | 'rate' | 'status';
 export type SortDirection = 'asc' | 'desc' | 'default';
@@ -41,9 +42,36 @@ export interface BatchSummaryItem {
   qtyByUnit?: Record<string, number>;
 }
 
+export interface MismatchReasonSummaryItem {
+  key: string;
+  reasonId: string;
+  reasonLabel: string;
+  isCustom: boolean;
+  totalQty: number;
+  lineCount: number;
+  soCount: number;
+  soList: string[];
+  soColumns: string[][];
+  percentage: number;
+  colorShade: string;
+  gradientShade: string;
+}
+
+export const SKY_BLUE_PALETTE = [
+  { solid: '#0284c7', gradient: 'linear-gradient(90deg, #0284c7 0%, #38bdf8 100%)' },
+  { solid: '#0ea5e9', gradient: 'linear-gradient(90deg, #0ea5e9 0%, #7dd3fc 100%)' },
+  { solid: '#2563eb', gradient: 'linear-gradient(90deg, #2563eb 0%, #60a5fa 100%)' },
+  { solid: '#0891b2', gradient: 'linear-gradient(90deg, #0891b2 0%, #22d3ee 100%)' },
+  { solid: '#0369a1', gradient: 'linear-gradient(90deg, #0369a1 0%, #38bdf8 100%)' },
+  { solid: '#3b82f6', gradient: 'linear-gradient(90deg, #3b82f6 0%, #93c5fd 100%)' },
+  { solid: '#06b6d4', gradient: 'linear-gradient(90deg, #06b6d4 0%, #67e8f9 100%)' },
+  { solid: '#1d4ed8', gradient: 'linear-gradient(90deg, #1d4ed8 0%, #60a5fa 100%)' },
+];
+
 @Component({
   selector: 'app-dashboard',
   standalone: true,
+  imports: [RouterModule],
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.scss',
 })
@@ -104,6 +132,61 @@ export class DashboardComponent {
 
   // รายการ Batch
   readonly batchesList = signal<BatchSummaryItem[]>([]);
+
+  // สาเหตุการเปลี่ยนล็อตและรายการเปลี่ยนล็อต (สำหรับแสดงผลที่การ์ดสลับล็อต)
+  readonly mismatchReasons = signal<Record<string, any>>({});
+  readonly mismatchDetailsList = signal<any[]>([]);
+
+  // ── เวลาจัดโหลดจริงจาก Ampolfood Dock API (จับกับคอลัมน์ Trip) ──
+  readonly dockTrips = signal<Record<string, any>>({});
+
+  /** "1 ชม. 23 นาที" / "45 นาที" — null เมื่อข้อมูลเวลายังไม่ครบ */
+  loadTimeLabel(trip: string): string | null {
+    const t = this.dockTrips()[trip];
+    if (!t || t.loadMinutes == null) return null;
+    const h = Math.floor(t.loadMinutes / 60);
+    const m = t.loadMinutes % 60;
+    return h > 0 ? `${h} ชม. ${m} นาที` : `${m} นาที`;
+  }
+
+  dockState(trip: string): string | null {
+    const t = this.dockTrips()[trip];
+    return t ? (t.loadMinutes != null ? 'done' : t.state) : null;
+  }
+
+  dockTip(trip: string): string {
+    const t = this.dockTrips()[trip];
+    if (!t) return '';
+    const hhmm = (iso: string | null) =>
+      iso ? new Date(iso).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Bangkok' }) : '-';
+    const lines = [`Dock ${t.dockId || '-'} · นัด ${this.slotLabel(t.timeSlot)}-${this.slotLabel(t.endSlot)}`,
+      `รถเข้า ${hhmm(t.arrivedAt)} · โหลดเสร็จ ${hhmm(t.loadedAt)}`];
+    if (t.overSlot) lines.push('⚠️ โหลดเสร็จเกินเวลานัด');
+    return lines.join('\n');
+  }
+
+  slotLabel(min?: number): string {
+    if (min == null) return '-';
+    return `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`;
+  }
+
+  fetchDockSchedule(dateStr: string): void {
+    this.http.get<any>(getApiUrl('/dock-schedule', { date: dateStr })).subscribe({
+      next: (res) => {
+        const currentSelected = this.dateService.isoDate();
+        if (currentSelected && currentSelected !== dateStr) return;
+        this.dockTrips.set(res?.success ? res.trips || {} : {});
+      },
+      error: () => {
+        // RACE-FIX: the error path had no date guard while next: did, so a slow failing
+        // dock request for the previous date wiped the badges of the date the user had
+        // already switched to.
+        const currentSelected = this.dateService.isoDate();
+        if (currentSelected && currentSelected !== dateStr) return;
+        this.dockTrips.set({}); // Dock API ล่ม = ซ่อน badge เฉยๆ ไม่กระทบตาราง
+      },
+    });
+  }
 
   // ควบคุมการแสดงผลคอลัมน์บนจอแท็บเล็ต/มือถือ (Responsive Columns)
   // ค่าเริ่มต้นแสดงเฉพาะ จำนวนรวม (qty) และ สถานะ (status) เหมือนหน้า SO
@@ -324,16 +407,204 @@ export class DashboardComponent {
   });
 
   /**
+   * สรุปสถิติสาเหตุการเปลี่ยนล็อต: กรอกสาเหตุแล้ว (รวมยอด QTY) / ยังไม่กรอกสาเหตุ (รวมยอด QTY)
+   */
+  readonly mismatchReasonStats = computed(() => {
+    const items = this.mismatchDetailsList();
+    const reasons = this.mismatchReasons();
+    const d = this.currentData();
+
+    if (items.length === 0) {
+      return {
+        resolvedLines: 0,
+        resolvedQty: 0,
+        unresolvedLines: d.mismatchedLines || 0,
+        unresolvedQty: d.mismatchedQty || 0,
+      };
+    }
+
+    let resolvedLines = 0;
+    let resolvedQty = 0;
+
+    for (const it of items) {
+      const doNo = it.do || it.doNumber || '';
+      const mat = it.material || it.itemCode || '';
+      const item = it.item || '';
+      const k1 = `${doNo}|${mat}|${item}`;
+      const k2 = `${doNo}|${mat}`;
+      const k3 = `${doNo}|${mat}|`;
+      const rec = reasons[k1] || reasons[k3] || reasons[k2];
+      if (rec && rec.reasonId) {
+        resolvedLines++;
+        resolvedQty += (it.qty || 0);
+      }
+    }
+
+    const totalLines = d.mismatchedLines || items.length;
+    const totalQty = d.mismatchedQty || items.reduce((s, x) => s + (x.qty || 0), 0);
+
+    const unresolvedLines = Math.max(0, totalLines - resolvedLines);
+    const unresolvedQty = Math.max(0, totalQty - resolvedQty);
+
+    return {
+      resolvedLines,
+      resolvedQty,
+      unresolvedLines,
+      unresolvedQty,
+    };
+  });
+
+  readonly mismatchResolvedQtyPct = computed(() => {
+    const d = this.currentData();
+    const stats = this.mismatchReasonStats();
+    return this.getSharePct(stats.resolvedQty, d.totalQty, 1);
+  });
+
+  readonly mismatchUnresolvedQtyPct = computed(() => {
+    const d = this.currentData();
+    const stats = this.mismatchReasonStats();
+    return this.getSharePct(stats.unresolvedQty, d.totalQty, 1);
+  });
+
+  /**
+   * สรุปสาเหตุการหยิบสลับล็อตประจำวัน:
+   * นำข้อมูลสาเหตุที่บันทึกไว้ในแต่ละวันมาแจกแจง
+   * - สาเหตุ (reasonLabel หรือ customText หากเป็นอื่นๆ)
+   * - จำนวน SO ทั้งหมด
+   * - ยอดรวม QTY ของแต่ละสาเหตุ
+   * - กราฟหลอด % (qty ของสาเหตุนั้นๆ / qty ของที่ระบุสาเหตุทั้งหมด * 100) สีฟ้าแต่ละเฉด
+   */
+  readonly mismatchReasonBreakdown = computed<MismatchReasonSummaryItem[]>(() => {
+    const items = this.mismatchDetailsList();
+    const reasons = this.mismatchReasons();
+
+    if (items.length === 0 || !reasons || Object.keys(reasons).length === 0) {
+      return [];
+    }
+
+    const groupMap = new Map<string, {
+      reasonId: string;
+      reasonLabel: string;
+      isCustom: boolean;
+      totalQty: number;
+      lineCount: number;
+      soSet: Set<string>;
+    }>();
+
+    let totalResolvedQty = 0;
+
+    for (const it of items) {
+      const doNo = it.do || it.doNumber || '';
+      const mat = it.material || it.itemCode || '';
+      const item = it.item || '';
+      const k1 = `${doNo}|${mat}|${item}`;
+      const k2 = `${doNo}|${mat}`;
+      const k3 = `${doNo}|${mat}|`;
+      const rec = reasons[k1] || reasons[k3] || reasons[k2];
+
+      if (rec && rec.reasonId) {
+        let label = '';
+        let isCustom = false;
+        if (rec.reasonId === 'OTHER') {
+          isCustom = true;
+          label = (rec.customText && rec.customText.trim()) ? rec.customText.trim() : (rec.reasonLabel || 'อื่นๆ (ระบุเอง)');
+        } else {
+          label = cleanReasonLabel(rec.reasonLabel || rec.reasonId, rec.reasonId);
+        }
+
+        const groupKey = `${rec.reasonId}__${label}`;
+        if (!groupMap.has(groupKey)) {
+          groupMap.set(groupKey, {
+            reasonId: rec.reasonId,
+            reasonLabel: label,
+            isCustom,
+            totalQty: 0,
+            lineCount: 0,
+            soSet: new Set<string>(),
+          });
+        }
+
+        const entry = groupMap.get(groupKey)!;
+        const qty = Number(it.qty) || 0;
+        entry.totalQty += qty;
+        entry.lineCount += 1;
+        totalResolvedQty += qty;
+
+        const so = it.so || it.soNumber || it.orderNum || it.batchCode || '';
+        if (so) {
+          entry.soSet.add(so);
+        }
+      }
+    }
+
+    if (groupMap.size === 0) {
+      return [];
+    }
+
+    const list = Array.from(groupMap.entries()).map(([key, data]) => {
+      const soList = Array.from(data.soSet);
+      const soColumns: string[][] = [];
+      for (let i = 0; i < soList.length; i += 7) {
+        soColumns.push(soList.slice(i, i + 7));
+      }
+
+      return {
+        key,
+        reasonId: data.reasonId,
+        reasonLabel: data.reasonLabel,
+        isCustom: data.isCustom,
+        totalQty: data.totalQty,
+        lineCount: data.lineCount,
+        soCount: soList.length || 1,
+        soList,
+        soColumns,
+        percentage: totalResolvedQty > 0 ? Math.round((data.totalQty / totalResolvedQty) * 1000) / 10 : 0,
+      };
+    }).sort((a, b) => b.totalQty - a.totalQty);
+
+    return list.map((item, index) => {
+      const shade = SKY_BLUE_PALETTE[index % SKY_BLUE_PALETTE.length];
+      return {
+        ...item,
+        colorShade: shade.solid,
+        gradientShade: shade.gradient,
+      };
+    });
+  });
+
+  /**
+   * สรุปยอดรวมสำหรับส่วนสาเหตุการเปลี่ยนล็อต
+   */
+  readonly mismatchReasonSummaryTotal = computed(() => {
+    const list = this.mismatchReasonBreakdown();
+    const totalQty = list.reduce((sum, item) => sum + item.totalQty, 0);
+    const totalLines = list.reduce((sum, item) => sum + item.lineCount, 0);
+    const allSos = new Set<string>();
+    list.forEach(item => item.soList.forEach(so => allSos.add(so)));
+    return {
+      totalReasons: list.length,
+      totalQty,
+      totalLines,
+      totalSos: allSos.size,
+    };
+  });
+
+  /**
    * Proportional split for states in the ratio barometer.
    */
   readonly matchBarSplit = computed(() => {
     const d = this.currentData();
-    if (!d.totalQty || d.totalQty <= 0) return { match: 0, qtyMismatch: 0, mismatch: 0, pending: 0 };
+    if (!d.totalQty || d.totalQty <= 0) {
+      return { match: 0, qtyMismatch: 0, mismatch: 0, mismatchResolved: 0, mismatchUnresolved: 0, pending: 0 };
+    }
     const match = (Math.max(0, d.matchedQty) / d.totalQty) * 100;
     const qtyMismatch = (Math.max(0, d.qtyMismatchedQty) / d.totalQty) * 100;
-    const mismatch = (Math.max(0, d.mismatchedQty) / d.totalQty) * 100;
+    const stats = this.mismatchReasonStats();
+    const mismatchResolved = (Math.max(0, stats.resolvedQty) / d.totalQty) * 100;
+    const mismatchUnresolved = (Math.max(0, stats.unresolvedQty) / d.totalQty) * 100;
+    const mismatch = mismatchResolved + mismatchUnresolved;
     const pending = Math.max(0, 100 - match - qtyMismatch - mismatch);
-    return { match, qtyMismatch, mismatch, pending };
+    return { match, qtyMismatch, mismatch, mismatchResolved, mismatchUnresolved, pending };
   });
 
   /**
@@ -368,13 +639,17 @@ export class DashboardComponent {
     
     const matchLen = (split.match / 100) * circumference;
     const qtyMismatchLen = (split.qtyMismatch / 100) * circumference;
+    const mismatchResolvedLen = (split.mismatchResolved / 100) * circumference;
+    const mismatchUnresolvedLen = (split.mismatchUnresolved / 100) * circumference;
     const mismatchLen = (split.mismatch / 100) * circumference;
     const pendingLen = (split.pending / 100) * circumference;
 
     const matchOffset = 0;
     const qtyMismatchOffset = -matchLen;
+    const mismatchResolvedOffset = -(matchLen + qtyMismatchLen);
+    const mismatchUnresolvedOffset = -(matchLen + qtyMismatchLen + mismatchResolvedLen);
     const mismatchOffset = -(matchLen + qtyMismatchLen);
-    const pendingOffset = -(matchLen + qtyMismatchLen + mismatchLen);
+    const pendingOffset = -(matchLen + qtyMismatchLen + mismatchResolvedLen + mismatchUnresolvedLen);
 
     return {
       circumference,
@@ -387,6 +662,16 @@ export class DashboardComponent {
         len: qtyMismatchLen,
         dashArray: `${qtyMismatchLen} ${circumference}`,
         offset: qtyMismatchOffset
+      },
+      mismatchResolved: {
+        len: mismatchResolvedLen,
+        dashArray: `${mismatchResolvedLen} ${circumference}`,
+        offset: mismatchResolvedOffset
+      },
+      mismatchUnresolved: {
+        len: mismatchUnresolvedLen,
+        dashArray: `${mismatchUnresolvedLen} ${circumference}`,
+        offset: mismatchUnresolvedOffset
       },
       mismatch: {
         len: mismatchLen,
@@ -410,6 +695,56 @@ export class DashboardComponent {
         this.fetchDataForDate(selectedIso);
       }
     });
+
+    // Real-time SSE sync: ซิงค์สาเหตุทันทีเมื่อมีการกรอก/ล้างสาเหตุจากหน้า SO หรือ Browser อื่น
+    effect(() => {
+      const update = this.dateService.mismatchReasonsUpdated();
+      if (!update) return;
+      const curDate = this.currentDataDate || this.dateService.isoDate();
+      if (curDate === update.date) {
+        const next = update.reasons || {};
+        this.mismatchReasons.set(next);
+        try {
+          localStorage.setItem(`plan_batch_reasons_${update.date}`, JSON.stringify(next));
+        } catch {}
+      }
+    });
+  }
+
+  @HostListener('window:focus')
+  onWindowFocus(): void {
+    const cleanDate = this.currentDataDate || this.dateService.isoDate();
+    if (cleanDate && !this.isLoading()) {
+      this.loadReasons(cleanDate);
+    }
+  }
+
+  private loadReasons(dateStr: string): void {
+    const cleanDate = dateStr.includes('T') ? dateStr.split('T')[0] : dateStr.trim();
+    try {
+      const storageKey = `plan_batch_reasons_${cleanDate}`;
+      const saved = localStorage.getItem(storageKey);
+      if (saved) {
+        this.mismatchReasons.set(JSON.parse(saved));
+      }
+    } catch {}
+
+    this.http.get<any>(getApiUrl('/mismatch-reasons', { date: cleanDate })).subscribe({
+      next: (res) => {
+        // RACE-FIX: this side-fetch can land after the user has switched dates; without
+        // the guard the previous date's reasons overwrote the new date's (wrong labels
+        // in the table + reason popover). Same guard the main fetch already uses.
+        const currentSelected = this.dateService.isoDate();
+        if (currentSelected && currentSelected !== cleanDate) return;
+        if (res && res.success && res.reasons) {
+          this.mismatchReasons.set(res.reasons);
+          try {
+            localStorage.setItem(`plan_batch_reasons_${cleanDate}`, JSON.stringify(res.reasons));
+          } catch {}
+        }
+      },
+      error: () => {},
+    });
   }
 
   fetchDataForDate(dateStr: string): void {
@@ -420,11 +755,15 @@ export class DashboardComponent {
     if (this.currentDataDate !== cleanDate) {
       this.currentData.set({ ...this.defaultMetrics });
       this.batchesList.set([]);
+      this.mismatchDetailsList.set([]);
+      this.mismatchReasons.set({});
       this.syncStatus.set(null);
       this.isFromCache.set(false);
     }
 
     const apiUrl = getApiUrl('/sync', { date: cleanDate });
+    this.fetchDockSchedule(cleanDate);
+    this.loadReasons(cleanDate);
 
     this.http.get<any>(apiUrl).subscribe({
       next: (res) => {
@@ -480,9 +819,18 @@ export class DashboardComponent {
           } else {
             this.batchesList.set([]);
           }
+
+          let rawSoBatches: any[] = [];
+          if (Array.isArray(res.dashboard.soBatchDetails)) {
+            rawSoBatches = res.dashboard.soBatchDetails.filter((it: any) => it.batchStatus === 'MISMATCH');
+          } else if (Array.isArray(res.dashboard.mismatchedLines)) {
+            rawSoBatches = res.dashboard.mismatchedLines;
+          }
+          this.mismatchDetailsList.set(rawSoBatches);
         } else {
           this.currentData.set({ ...this.defaultMetrics });
           this.batchesList.set([]);
+          this.mismatchDetailsList.set([]);
         }
       },
       error: (err) => {
@@ -493,6 +841,12 @@ export class DashboardComponent {
         this.currentDataDate = cleanDate;
         this.currentData.set({ ...this.defaultMetrics });
         this.batchesList.set([]);
+        this.mismatchDetailsList.set([]);
+        // This used to also do mismatchReasons.set({}) — but the reason map belongs to
+        // loadReasons(), which fires as its own independent /mismatch-reasons request.
+        // A hiccup on THIS request therefore wiped reasons that had loaded fine: the
+        // reason chips/labels vanished from the table for data that was still on the
+        // server, until a manual refresh. Its own error path handles its own signal.
         this.syncStatus.set(null);
         this.isFromCache.set(false);
         console.error(`[ERROR] [Frontend] เกิดข้อผิดพลาดในการดึงข้อมูลวันที่ "${cleanDate}":`, err);

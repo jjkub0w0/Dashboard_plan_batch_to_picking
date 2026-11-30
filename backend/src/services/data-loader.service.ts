@@ -7,6 +7,7 @@ import { databaseService, TmsPlanningItem } from './database.service.js';
 import { getTodayDateStr, tryNormalizeDate } from '../utils/date.js';
 import { createLogger } from '../utils/logger.js';
 import { NO_PLAN_BATCH, NO_PLAN_BATCH_LEGACY, isPlannedBatchCode } from '../utils/batch-labels.js';
+import { existsAsync } from '../utils/fs.js';
 
 const log = createLogger('data-loader');
 
@@ -15,7 +16,7 @@ const log = createLogger('data-loader');
  * แล้วผู้ใช้เลื่อนปฏิทินย้อนหลังหลายสิบวัน — แต่ละวันเก็บ array หลาย MB)
  * ใช้ eviction แบบ oldest-insertion (Map รักษาลำดับการ insert)
  */
-const MAX_CACHED_DATES = 14;
+const MAX_CACHED_DATES = 90;
 
 function setCacheBounded<T>(map: Map<string, T>, key: string, value: T): void {
   if (map.has(key)) map.delete(key);
@@ -27,23 +28,6 @@ function setCacheBounded<T>(map: Map<string, T>, key: string, value: T): void {
   }
 }
 
-/**
- * Async replacement for fs.existsSync on request-path code.
- *
- * STAB-FIX: fs.existsSync/readdirSync block the event loop on every call. On a
- * healthy local disk that is invisible, but `data/` also lives on network shares
- * here - one slow stat then stalls EVERY other in-flight request (including
- * /api/health, which a process manager watches). These helpers keep the loop free.
- */
-async function existsAsync(target: string): Promise<boolean> {
-  if (!target) return false;
-  try {
-    await fsp.access(target);
-    return true;
-  } catch {
-    return false;
-  }
-}
 
 function getCellValue(cell: any): any {
   const val = cell?.value;
@@ -264,18 +248,9 @@ export class DataLoaderService {
     // The file now wins when present; SQL remains the fallback.
     const operatorWorkbook = targetFilePath && await existsAsync(targetFilePath) ? targetFilePath : null;
     if (!operatorWorkbook && datePrefix) {
-      try {
-        const tmsRows = await databaseService.getTmsPlanningByDate(datePrefix);
-        if (tmsRows && tmsRows.length > 0) {
-          log.info(`โหลดขอมูลจริง ${tmsRows.length} แถวจาก MS SQL (tms_dhl_planning) ประจำวนนท่ี ${datePrefix}`);
-          const mappedRows = this.mapTmsToRawItems(tmsRows);
-          setCacheBounded(this.cacheByDate, datePrefix, mappedRows);
-          return mappedRows;
-        }
-      } catch (dbErr: any) {
-        dbQueryFailed = true;
-        log.warn(`ไมสามารถดึงขอมูลจาก MS SQL สำหรรับว นนท่ี "${datePrefix}":`, dbErr.message);
-      }
+      const sql = await this.loadTmsFallbackRows(datePrefix);
+      if (sql.failed) dbQueryFailed = true;
+      if (sql.rows.length > 0) return sql.rows;
     }
 
     // หากไมพบไฟลจริงและไมมข้อมูลใน MS SQL สำหรบวันทเี่ลือก ใหคืนค่าเปนครายการวาง (ไมมการจำลองข้อมูล)
@@ -286,11 +261,49 @@ export class DataLoaderService {
       return [];
     }
 
-    await workbook.xlsx.readFile(operatorWorkbook);
-    const rows = this.extractRows(workbook);
+    let rows: RawPickingItem[];
+    try {
+      await workbook.xlsx.readFile(operatorWorkbook);
+      rows = this.extractRows(workbook);
+    } catch (readErr: any) {
+      // READ-FIX: a corrupt/locked workbook used to throw straight out of the request
+      // (every /api/dashboard|/batches|/mismatched for that date answered 500) and,
+      // because a file HAD been found, the MS SQL fallback above was skipped as well -
+      // rows that exist in SQL were hidden behind one unreadable file. Degrade to SQL
+      // here, and do NOT cache the empty result: the workbook may be mid-copy, so the
+      // next request should get another chance at it.
+      log.warn(`อ่านไฟล์ workbook ไม่สำเร็จ (${path.basename(operatorWorkbook)}): ${readErr?.message} — ลองดึงจาก MS SQL แทน`);
+      const sql = await this.loadTmsFallbackRows(datePrefix);
+      if (sql.rows.length > 0) return sql.rows;
+      return [];
+    }
     log.info(`โหลดขอมูลจริง ${rows.length} แถวจาก ${path.basename(operatorWorkbook)}`);
     if (datePrefix) setCacheBounded(this.cacheByDate, datePrefix, rows);
     return rows;
+  }
+
+  /**
+   * QUERY-FIX: pulled out of doLoadPickingData so both callers ("no file for this
+   * date" and "the file could not be read") share one SQL path instead of two
+   * copies that could drift apart.
+   *
+   * `failed` matters to the caller: a transient SQL error must NOT be cached as
+   * "this date has no data", while a genuine empty result may be.
+   */
+  private async loadTmsFallbackRows(datePrefix: string): Promise<{ rows: RawPickingItem[]; failed: boolean }> {
+    try {
+      const tmsRows = await databaseService.getTmsPlanningByDate(datePrefix);
+      if (tmsRows && tmsRows.length > 0) {
+        log.info(`โหลดข้อมูลจริง ${tmsRows.length} แถวจาก MS SQL (tms_dhl_planning) ประจำวันที่ ${datePrefix}`);
+        const mappedRows = this.mapTmsToRawItems(tmsRows);
+        setCacheBounded(this.cacheByDate, datePrefix, mappedRows);
+        return { rows: mappedRows, failed: false };
+      }
+      return { rows: [], failed: false };
+    } catch (dbErr: any) {
+      log.warn(`ไม่สามารถดึงข้อมูลจาก MS SQL สำหรับวันที่ "${datePrefix}":`, dbErr?.message);
+      return { rows: [], failed: true };
+    }
   }
 
   private async doLoadOutDhlData(sourceOrDate?: string): Promise<RawPickingItem[]> {
@@ -444,6 +457,8 @@ export class DataLoaderService {
         shipToParty,
         shipToFullName,
         storageLocation,
+        // DistributionChannel มาจาก SAP (20=MT, 61=HORECA, 30/32=IBD, 99=ขาย DC ฯลฯ)
+        distributionChannel: cleanString(r.DistributionChannel || r.distributionChannel || ''),
         firstBatch: normalizedFirstBatch.length > 0 ? normalizedFirstBatch : (isNoPlan ? [{ Batch: NO_PLAN_BATCH, QTY: qty }] : []),
         firstBatchStr,
         item: itemVal,

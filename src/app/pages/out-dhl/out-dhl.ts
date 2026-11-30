@@ -163,8 +163,8 @@ export class OutDhlComponent implements OnInit {
 
   readonly isLoading = signal<boolean>(false);
   readonly isExporting = signal<boolean>(false);
-  readonly isFromCache = signal<boolean>(false);
-  readonly syncStatus = signal<any>(null);
+  // DEAD-CODE removed: isFromCache / syncStatus were declared and reset but never read by
+  // out-dhl.html and never set to anything but false/null (verified by grep over the page).
 
   // Filters
   readonly selectedCategoryFilter = signal<OutDhlCategory>('ALL');
@@ -876,8 +876,6 @@ export class OutDhlComponent implements OnInit {
     if (this.currentDataDate !== cleanDate) {
       this.outDhlMetrics.set({ ...this.defaultMetrics });
       this.outDhlDetails.set([]);
-      this.syncStatus.set(null);
-      this.isFromCache.set(false);
     }
 
     this.loadOutDhlEndpoint(cleanDate);

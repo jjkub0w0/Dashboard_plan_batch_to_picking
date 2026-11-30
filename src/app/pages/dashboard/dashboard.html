@@ -205,8 +205,12 @@
         </div>
       </div>
 
-      <div class="comp-footer">
-        <span>สินค้าที่ไม่ได้หยิบตามล็อตที่กำหนดไว้ในใบหยิบ (เปลี่ยนล็อต)</span>
+      <div class="comp-footer comp-footer-mismatch">
+        <span class="mismatch-status-text" [title]="'กรอกสาเหตุแล้ว ' + mismatchReasonStats().resolvedLines + ' รายการ (ยอดรวม ' + mismatchReasonStats().resolvedQty.toLocaleString() + ' หน่วย) / ยังไม่กรอกสาเหตุ ' + mismatchReasonStats().unresolvedLines + ' รายการ (ยอดรวม ' + mismatchReasonStats().unresolvedQty.toLocaleString() + ' หน่วย)'">
+          <span class="status-resolved">กรอกสาเหตุแล้ว <strong>{{ mismatchReasonStats().resolvedLines }}</strong> รายการ ({{ mismatchReasonStats().resolvedQty.toLocaleString() }})</span>
+          <span class="status-sep">/</span>
+          <span class="status-unresolved">ยังไม่กรอกสาเหตุ <strong>{{ mismatchReasonStats().unresolvedLines }}</strong> รายการ ({{ mismatchReasonStats().unresolvedQty.toLocaleString() }})</span>
+        </span>
       </div>
     </div>
   </div>
@@ -251,7 +255,7 @@
 
     <!-- สลับแสดงระหว่าง หลอดกราฟเต็มพื้นที่ (100%) หรือ กราฟวงกลม (Donut Chart) -->
     @if (chartViewMode() === 'bar') {
-      <!-- ข้อความแสดงข้อมูล % แถวยาวแนวนอน (4 คอลัมน์) แสดงเฉพาะเมื่อเปิดแบบหลอดกราฟ -->
+      <!-- ข้อความแสดงข้อมูล % แถวยาวแนวนอน (5 คอลัมน์) แสดงเฉพาะเมื่อเปิดแบบหลอดกราฟ -->
       <div class="barometer-stats-row">
         <div class="barometer-stat-pill pill-match" title="จัดตรงตามแนะนำ: {{ matchedQtyPct() }}% ({{ currentData().matchedQty.toLocaleString() }} หน่วย)">
           <div class="stat-left">
@@ -273,14 +277,24 @@
             <span class="stat-pct">{{ qtyMismatchedQtyPct() }}%</span>
           </div>
         </div>
-        <div class="barometer-stat-pill pill-mismatch" title="เปลี่ยนล็อต: {{ mismatchedQtyPct() }}% ({{ currentData().mismatchedQty.toLocaleString() }} หน่วย)">
+        <div class="barometer-stat-pill pill-mismatch-resolved" [title]="'เปลี่ยนล็อต (ระบุสาเหตุแล้ว): ' + mismatchResolvedQtyPct() + '% (' + mismatchReasonStats().resolvedQty.toLocaleString() + ' หน่วย / ' + mismatchReasonStats().resolvedLines + ' รายการ)'">
           <div class="stat-left">
-            <span class="stat-dot dot-mismatch"></span>
-            <span class="stat-name">เปลี่ยนล็อต</span>
+            <span class="stat-dot dot-mismatch-resolved"></span>
+            <span class="stat-name">เปลี่ยนล็อต (ระบุสาเหตุแล้ว)</span>
           </div>
           <div class="stat-right">
-            <span class="stat-qty">{{ currentData().mismatchedQty.toLocaleString() }} หน่วย</span>
-            <span class="stat-pct">{{ mismatchedQtyPct() }}%</span>
+            <span class="stat-qty">{{ mismatchReasonStats().resolvedQty.toLocaleString() }} หน่วย</span>
+            <span class="stat-pct">{{ mismatchResolvedQtyPct() }}%</span>
+          </div>
+        </div>
+        <div class="barometer-stat-pill pill-mismatch-unresolved" [title]="'เปลี่ยนล็อต (ยังไม่ระบุสาเหตุ): ' + mismatchUnresolvedQtyPct() + '% (' + mismatchReasonStats().unresolvedQty.toLocaleString() + ' หน่วย / ' + mismatchReasonStats().unresolvedLines + ' รายการ)'">
+          <div class="stat-left">
+            <span class="stat-dot dot-mismatch-unresolved"></span>
+            <span class="stat-name">เปลี่ยนล็อต (ยังไม่ระบุสาเหตุ)</span>
+          </div>
+          <div class="stat-right">
+            <span class="stat-qty">{{ mismatchReasonStats().unresolvedQty.toLocaleString() }} หน่วย</span>
+            <span class="stat-pct">{{ mismatchUnresolvedQtyPct() }}%</span>
           </div>
         </div>
         <div class="barometer-stat-pill pill-pending" title="ยังไม่ได้จัดส่ง: {{ pendingQtyPct() }}% ({{ currentData().pendingQty.toLocaleString() }} หน่วย)">
@@ -303,8 +317,11 @@
           @if (matchBarSplit().qtyMismatch > 0) {
             <div class="barometer-fill-qty-mismatch" [style.width.%]="matchBarSplit().qtyMismatch" [title]="'ตรงตามแนะนำแต่จำนวนไม่ตรง: ' + qtyMismatchedQtyPct() + '% (' + currentData().qtyMismatchedQty.toLocaleString() + ' หน่วย)'"></div>
           }
-          @if (matchBarSplit().mismatch > 0) {
-            <div class="barometer-fill-mismatch" [style.width.%]="matchBarSplit().mismatch" [title]="'เปลี่ยนล็อต: ' + mismatchedQtyPct() + '% (' + currentData().mismatchedQty.toLocaleString() + ' หน่วย)'"></div>
+          @if (matchBarSplit().mismatchResolved > 0) {
+            <div class="barometer-fill-mismatch-resolved" [style.width.%]="matchBarSplit().mismatchResolved" [title]="'เปลี่ยนล็อต (ระบุสาเหตุแล้ว): ' + mismatchResolvedQtyPct() + '% (' + mismatchReasonStats().resolvedQty.toLocaleString() + ' หน่วย)'"></div>
+          }
+          @if (matchBarSplit().mismatchUnresolved > 0) {
+            <div class="barometer-fill-mismatch-unresolved" [style.width.%]="matchBarSplit().mismatchUnresolved" [title]="'เปลี่ยนล็อต (ยังไม่ระบุสาเหตุ): ' + mismatchUnresolvedQtyPct() + '% (' + mismatchReasonStats().unresolvedQty.toLocaleString() + ' หน่วย)'"></div>
           }
           @if (matchBarSplit().pending > 0) {
             <div class="barometer-fill-pending" [style.width.%]="matchBarSplit().pending" [title]="'ยังไม่ได้จัดส่ง: ' + pendingQtyPct() + '% (' + currentData().pendingQty.toLocaleString() + ' หน่วย)'"></div>
@@ -349,15 +366,27 @@
                     class="donut-segment"
                   />
                 }
-                <!-- ชิ้นส่วนเปลี่ยนล็อต -->
-                @if (donutChartData().mismatch.len > 0) {
+                <!-- ชิ้นส่วนเปลี่ยนล็อต (ระบุสาเหตุแล้ว) สีฟ้า -->
+                @if (donutChartData().mismatchResolved.len > 0) {
+                  <circle
+                    cx="100" cy="100" r="70"
+                    fill="none"
+                    stroke="#0284c7"
+                    stroke-width="26"
+                    [attr.stroke-dasharray]="donutChartData().mismatchResolved.dashArray"
+                    [attr.stroke-dashoffset]="donutChartData().mismatchResolved.offset"
+                    class="donut-segment"
+                  />
+                }
+                <!-- ชิ้นส่วนเปลี่ยนล็อต (ยังไม่ระบุสาเหตุ) สีแดง/ชมพู -->
+                @if (donutChartData().mismatchUnresolved.len > 0) {
                   <circle
                     cx="100" cy="100" r="70"
                     fill="none"
                     stroke="#f43f5e"
                     stroke-width="26"
-                    [attr.stroke-dasharray]="donutChartData().mismatch.dashArray"
-                    [attr.stroke-dashoffset]="donutChartData().mismatch.offset"
+                    [attr.stroke-dasharray]="donutChartData().mismatchUnresolved.dashArray"
+                    [attr.stroke-dashoffset]="donutChartData().mismatchUnresolved.offset"
                     class="donut-segment"
                   />
                 }
@@ -382,7 +411,7 @@
           </div>
         </div>
 
-        <!-- ฝั่งขวา: รายละเอียด 4 สถานะ ขยายขนาดใหญ่ขึ้นและจัดรูปแบบ 2x2 สวยงามเต็มพื้นที่ -->
+        <!-- ฝั่งขวา: รายละเอียด 5 สถานะ จัดรูปแบบสวยงามเต็มพื้นที่ -->
         <div class="donut-details-column">
           <div class="donut-detail-card card-match">
             <div class="detail-top">
@@ -412,17 +441,31 @@
             </div>
           </div>
 
-          <div class="donut-detail-card card-mismatch">
+          <div class="donut-detail-card card-mismatch-resolved">
             <div class="detail-top">
               <div class="detail-top-left">
-                <span class="detail-dot dot-mismatch"></span>
-                <span class="detail-label">เปลี่ยนล็อต</span>
+                <span class="detail-dot dot-mismatch-resolved"></span>
+                <span class="detail-label">เปลี่ยนล็อต (ระบุสาเหตุแล้ว)</span>
               </div>
-              <span class="detail-pct">{{ mismatchedQtyPct() }}%</span>
+              <span class="detail-pct">{{ mismatchResolvedQtyPct() }}%</span>
             </div>
             <div class="detail-bottom">
-              <span class="detail-qty">{{ currentData().mismatchedQty.toLocaleString() }} หน่วย</span>
-              <span class="detail-lines">({{ currentData().mismatchedLines }} แถว)</span>
+              <span class="detail-qty">{{ mismatchReasonStats().resolvedQty.toLocaleString() }} หน่วย</span>
+              <span class="detail-lines">({{ mismatchReasonStats().resolvedLines }} แถว)</span>
+            </div>
+          </div>
+
+          <div class="donut-detail-card card-mismatch-unresolved">
+            <div class="detail-top">
+              <div class="detail-top-left">
+                <span class="detail-dot dot-mismatch-unresolved"></span>
+                <span class="detail-label">เปลี่ยนล็อต (ยังไม่ระบุสาเหตุ)</span>
+              </div>
+              <span class="detail-pct">{{ mismatchUnresolvedQtyPct() }}%</span>
+            </div>
+            <div class="detail-bottom">
+              <span class="detail-qty">{{ mismatchReasonStats().unresolvedQty.toLocaleString() }} หน่วย</span>
+              <span class="detail-lines">({{ mismatchReasonStats().unresolvedLines }} แถว)</span>
             </div>
           </div>
 
@@ -440,6 +483,180 @@
             </div>
           </div>
         </div>
+      </div>
+    }
+  </div>
+
+  <!-- Container: สรุปสาเหตุการหยิบสลับล็อต (Mismatch Reason Summary Breakdown) -->
+  <div class="mismatch-reasons-card" [class.is-loading-data]="isLoading()">
+    <div class="mismatch-reasons-head">
+      <div class="head-title-wrap">
+        <div class="head-badge-row">
+          <span class="mismatch-tag-badge">สรุปสาเหตุการหยิบสลับล็อต</span>
+          @if (mismatchReasonStats().unresolvedLines > 0) {
+            <span class="unresolved-tag-pill" title="ยังมีรายการเปลี่ยนล็อตที่ยังไม่ได้กรอกสาเหตุ">
+              ยังไม่ระบุ {{ mismatchReasonStats().unresolvedLines }} รายการ
+            </span>
+          }
+        </div>
+        <h3 class="mismatch-card-title">สรุปสาเหตุการหยิบสลับล็อตประจำวัน</h3>
+        <span class="mismatch-card-subtitle">
+          นำข้อมูลสาเหตุที่บันทึกในระบบมาจำแนกสัดส่วน ยอดรวมสินค้า (QTY) และจำนวนคำสั่งซื้อ (SO) ที่ได้รับผลกระทบ
+        </span>
+      </div>
+
+      @if (mismatchReasonBreakdown().length > 0) {
+        <div class="mismatch-meta-chips">
+          <div class="meta-chip chip-qty">
+            <span class="meta-lbl">ยอด QTY ที่ระบุแล้ว</span>
+            <strong class="meta-val text-sky">{{ mismatchReasonSummaryTotal().totalQty.toLocaleString() }}</strong>
+          </div>
+          <div class="meta-chip chip-so">
+            <span class="meta-lbl">ครอบคลุม</span>
+            <strong class="meta-val">{{ mismatchReasonSummaryTotal().totalSos }} SO</strong>
+          </div>
+          <div class="meta-chip chip-count">
+            <span class="meta-lbl">พบทั้งหมด</span>
+            <strong class="meta-val">{{ mismatchReasonSummaryTotal().totalReasons }} สาเหตุ</strong>
+          </div>
+        </div>
+      }
+    </div>
+
+    <!-- เมื่อมีข้อมูลที่ระบุสาเหตุแล้ว -->
+    @if (mismatchReasonBreakdown().length > 0) {
+      <div class="reasons-list-wrapper">
+        <!-- Header row for desktop -->
+        <div class="reasons-table-header">
+          <span class="th-col th-rank">#</span>
+          <span class="th-col th-reason">สาเหตุ</span>
+          <span class="th-col th-so text-center">เลขที่ SO</span>
+          <span class="th-col th-qty text-right">ยอดรวม QTY</span>
+          <span class="th-col th-bar">สัดส่วนต่อยอดที่ระบุสาเหตุทั้งหมด</span>
+        </div>
+
+        <div class="reasons-items-list">
+          @for (item of mismatchReasonBreakdown(); track item.key; let idx = $index) {
+            <div class="reason-row-card">
+              <!-- Rank -->
+              <div class="reason-col-rank">
+                <span class="rank-circle" [style.background]="item.colorShade">{{ idx + 1 }}</span>
+              </div>
+
+              <!-- Reason Title (reasonLabel หรือ customText หากเป็นอื่นๆ) -->
+              <div class="reason-col-title">
+                <div class="title-with-badge">
+                  <span class="reason-name" [title]="item.reasonLabel">{{ item.reasonLabel }}</span>
+                  @if (item.isCustom) {
+                    <span class="badge-custom-tag" title="ผู้ใช้ระบุเอง">ระบุเอง</span>
+                  }
+                </div>
+                <span class="reason-sub-info">
+                  {{ item.lineCount }} รายการย่อย
+                </span>
+              </div>
+
+              <!-- เลขที่ SO ทั้งหมด (จัดเรียงคอลัมน์ละไม่เกิน 7 ตัว หากเกินขึ้นคอลัมน์ใหม่ข้างๆ) -->
+              <div class="reason-col-so text-center">
+                <span class="mobile-row-label">เลขที่ SO:</span>
+                <div class="so-columns-wrap">
+                  @for (col of item.soColumns; track $index) {
+                    <div class="so-stack-col">
+                      @for (so of col; track so) {
+                        <button
+                          type="button"
+                          class="so-tag-pill"
+                          (click)="selectSo(so)"
+                          [title]="'คลิกเพื่อดู SO ' + so + ' ในหน้า SO Batches'">
+                          <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                            <polyline points="14 2 14 8 20 8"/>
+                          </svg>
+                          <span class="so-num-text">{{ so }}</span>
+                        </button>
+                      }
+                    </div>
+                  } @empty {
+                    <span class="so-empty-dash">-</span>
+                  }
+                </div>
+              </div>
+
+              <!-- ยอดรวม qty ของแต่ละสาเหตุ -->
+              <div class="reason-col-qty text-right">
+                <div class="qty-primary text-sky">
+                  <strong>{{ item.totalQty.toLocaleString() }}</strong>
+                  <span class="qty-unit">หน่วย</span>
+                </div>
+              </div>
+
+              <!-- กราฟหลอด (qty ของสาเหตุนั้นๆ / qty ของที่ระบุสาเหตุทั้งหมด * 100) สีฟ้าแต่ละเฉด -->
+              <div class="reason-col-bar">
+                <div class="bar-meta-row">
+                  <span class="bar-pct-text font-bold" [style.color]="item.colorShade">{{ item.percentage }}%</span>
+                  <span class="bar-share-label">ของที่ระบุแล้ว</span>
+                </div>
+                <div class="reason-progress-track">
+                  <div class="reason-progress-fill" 
+                       [style.width.%]="item.percentage" 
+                       [style.background]="item.gradientShade"
+                       [title]="item.reasonLabel + ': ' + item.percentage + '% (' + item.totalQty.toLocaleString() + ' หน่วย)'">
+                  </div>
+                </div>
+              </div>
+            </div>
+          }
+        </div>
+      </div>
+    } @else {
+      <!-- Empty State เมื่อยังไม่มีการระบุสาเหตุ -->
+      <div class="reasons-empty-state">
+        @if (currentData().mismatchedLines === 0) {
+          <div class="empty-icon-wrap icon-success">
+            <svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+              <polyline points="22 4 12 14.01 9 11.01"/>
+            </svg>
+          </div>
+          <h4 class="empty-title">ไม่พบการหยิบสลับล็อตในวันนี้</h4>
+          <p class="empty-desc">สินค้าทุกคำสั่งซื้อจัดจ่ายตรงตามล็อตที่กำหนดในใบหยิบ 100%</p>
+        } @else {
+          <div class="empty-icon-wrap icon-info">
+            <svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#0284c7" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"/>
+              <line x1="12" y1="16" x2="12" y2="12"/>
+              <line x1="12" y1="8" x2="12.01" y2="8"/>
+            </svg>
+          </div>
+          <h4 class="empty-title">ยังไม่มีการระบุสาเหตุการเปลี่ยนล็อต</h4>
+          <p class="empty-desc">
+            พบสินค้าเปลี่ยนล็อต {{ currentData().mismatchedLines }} รายการ ({{ currentData().mismatchedQty.toLocaleString() }} หน่วย) ในวันนี้ แต่ยังไม่ได้ระบุสาเหตุในระบบ
+          </p>
+          <a routerLink="/so-batches" class="btn-goto-reasons">
+            <span>ไประบุสาเหตุที่หน้า SO Batches</span>
+            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="9 18 15 12 9 6"/>
+            </svg>
+          </a>
+        }
+      </div>
+    }
+
+    <!-- Footer Note if there are unresolved items remaining -->
+    @if (mismatchReasonBreakdown().length > 0 && mismatchReasonStats().unresolvedLines > 0) {
+      <div class="mismatch-reasons-footer">
+        <div class="footer-left">
+          <span class="warn-dot"></span>
+          <span>
+            ยังมีรายการเปลี่ยนล็อตที่<strong>ยังไม่ระบุสาเหตุอีก {{ mismatchReasonStats().unresolvedLines }} รายการ</strong> ({{ mismatchReasonStats().unresolvedQty.toLocaleString() }} หน่วย)
+          </span>
+        </div>
+        <a routerLink="/so-batches" class="link-fill-remaining" title="ไปหน้า SO Batches เพื่อระบุสาเหตุที่เหลือ">
+          <span>กรอกสาเหตุเพิ่มเติม</span>
+          <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="9 18 15 12 9 6"/>
+          </svg>
+        </a>
       </div>
     }
   </div>
@@ -718,6 +935,9 @@
                   @if (b.route) {
                     <span> • {{ b.route }}</span>
                   }
+                  @if (loadTimeLabel(b.route)) {
+                    <span class="load-time-chip"><svg class="lt-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg> {{ loadTimeLabel(b.route) }}</span>
+                  }
                 </span>
               </td>
               <td class="col-do">
@@ -725,6 +945,23 @@
               </td>
               <td class="col-trip">
                 <span class="route-name">{{ b.route }}</span>
+                @if (dockState(b.route); as ds) {
+                  <span class="load-time-sub" [class.done]="ds === 'done'" [class.loading]="ds === 'loading'"
+                        [class.late]="dockTrips()[b.route]?.overSlot" [title]="dockTip(b.route)">
+                    @if (ds === 'done') {
+                      <svg class="lt-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>
+                      {{ loadTimeLabel(b.route) }}@if (dockTrips()[b.route]?.overSlot) { • เกินนัด}
+                    }
+                    @if (ds === 'loading') {
+                      <svg class="lt-icon spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>
+                      กำลังโหลด
+                    }
+                    @if (ds === 'not_arrived') {
+                      <svg class="lt-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                      รอรถเข้า
+                    }
+                  </span>
+                }
               </td>
               <td class="col-type">
                 <span class="type-pill" [class.type-posto]="b.orderType === 'POSTO'">

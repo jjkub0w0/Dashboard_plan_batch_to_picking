@@ -20,6 +20,7 @@ export interface RawPickingItem {
   shipToParty?: string;   // SAP ShipToParty (จำแนกกลุ่ Non-TMS)
   shipToFullName?: string; // SAP ShipToFullName (ชื่ือผู้รรับ)
   storageLocation?: string; // สrab StorageLocation (ถ้าวางแผนจะกรอง RT)
+  distributionChannel?: string; // SAP DistributionChannel (20=MT, 61=HORECA, 30/32=IBD, 99=ขาย DC)
 }
 
 export interface SoBatchDetailItem {
@@ -143,6 +144,10 @@ export interface MismatchedLineItem {
   itemCode: string;
   stdDesc: string;
   batchPlan: string;
+  /** DistributionChannel (20=MT, 61=HORECA, 30/32=IBD ฯลฯ) — mail ใช้กรอง/จัดกลุ่ม */
+  distributionChannel?: string;
+  /** แผน lot ทั้งหมด (หลาย lot คั่นด้วย ,) สำหรับ mail/report */
+  planBatches?: string;
   vrfyBatch: string;
   qty: number;
   swapType: 'สลับล็อตในแผน' | 'จ่ายล็อตนอกแผน';

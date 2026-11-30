@@ -27,7 +27,12 @@
       "Batch": "2607280001",
       "batchPlan": "2607280001",
       "vrfyBatch": "2607280001",
-      "match": true
+      "match": true,
+      "batchStatus": "MATCH",
+      "ShipToFullName": "บริษัท ซี พี แอ็กซ์ตร้า จำกัด(มหาชน/13170 จ.พระนครศรีอยุธยา",
+      "ShipToParty": "11102642",
+      "StorageLocation": "FG01",
+      "DeliveryDocumentItemText": "ชาวเกาะ กะทิ36x250ml.Autopack"
     },
     {
       "DO": "1410284544",
@@ -56,7 +61,12 @@
       "Batch": "260814",
       "batchPlan": "260814",
       "vrfyBatch": "260814",
-      "match": true
+      "match": true,
+      "batchStatus": "MATCH",
+      "ShipToFullName": "บจก.เซ็นทรัล ฟู้ด โฮลเซลล์สาขารามคำแหง 1/10240 กรุงเทพมหานคร",
+      "ShipToParty": "11036250",
+      "StorageLocation": "FG01",
+      "DeliveryDocumentItemText": "แซบไมค์ น้ำปลาร้าสูตรส้มตำ330ml.แพ็ค 6"
     },
     {
       "DO": "1410284547",
@@ -85,7 +95,12 @@
       "Batch": "260814",
       "batchPlan": "260814",
       "vrfyBatch": "260814",
-      "match": true
+      "match": true,
+      "batchStatus": "MATCH",
+      "ShipToFullName": "บจก.เซ็นทรัล ฟู้ด โฮลเซลล์สาขาพระราม 2/10150 กรุงเทพมหานคร",
+      "ShipToParty": "11035658",
+      "StorageLocation": "FG01",
+      "DeliveryDocumentItemText": "แซบไมค์ น้ำปลาร้าสูตรส้มตำ330ml.แพ็ค 6"
     },
     {
       "DO": "1410284548",
@@ -114,7 +129,12 @@
       "Batch": "260814",
       "batchPlan": "260814",
       "vrfyBatch": "260814",
-      "match": true
+      "match": true,
+      "batchStatus": "MATCH",
+      "ShipToFullName": "บจก.เซ็นทรัล ฟู้ด โฮลเซลล์สาขาพระราม 2/10150 กรุงเทพมหานคร",
+      "ShipToParty": "11035658",
+      "StorageLocation": "FG01",
+      "DeliveryDocumentItemText": "แซบไมค์ น้ำปลาร้าสูตรส้มตำ330ml.แพ็ค 6"
     },
     {
       "DO": "1410284554",
@@ -143,7 +163,12 @@
       "Batch": "2607280001",
       "batchPlan": "2607280001",
       "vrfyBatch": "2607280001",
-      "match": true
+      "match": true,
+      "batchStatus": "MATCH",
+      "ShipToFullName": "ห้างหุ้นส่วนจำกัด เอกเสรี/10270 จ.สมุทรปราการ",
+      "ShipToParty": "11001056",
+      "StorageLocation": "FG01",
+      "DeliveryDocumentItemText": "ชาวเกาะ กะทิ36x250ml.Autopack"
     },
     {
       "DO": "1410284554",
@@ -172,7 +197,12 @@
       "Batch": "2606090001",
       "batchPlan": "2606090001",
       "vrfyBatch": "2606090001",
-      "match": true
+      "match": true,
+      "batchStatus": "MATCH",
+      "ShipToFullName": "ห้างหุ้นส่วนจำกัด เอกเสรี/10270 จ.สมุทรปราการ",
+      "ShipToParty": "11001056",
+      "StorageLocation": "FG01",
+      "DeliveryDocumentItemText": "ชาวเกาะ กะทิอบควันเทียน36x250ml."
     },
     {
       "DO": "1410284554",
@@ -201,7 +231,12 @@
       "Batch": "2607130001",
       "batchPlan": "2607130001",
       "vrfyBatch": "2607130001",
-      "match": true
+      "match": true,
+      "batchStatus": "MATCH",
+      "ShipToFullName": "ห้างหุ้นส่วนจำกัด เอกเสรี/10270 จ.สมุทรปราการ",
+      "ShipToParty": "11001056",
+      "StorageLocation": "FG01",
+      "DeliveryDocumentItemText": "ชาวเกาะ กะทิ12x1000ml."
     },
     {
       "DO": "1410284554",
@@ -230,7 +265,12 @@
       "Batch": "2606090001",
       "batchPlan": "2606090001",
       "vrfyBatch": "2606090001",
-      "match": true
+      "match": true,
+      "batchStatus": "MATCH",
+      "ShipToFullName": "ห้างหุ้นส่วนจำกัด เอกเสรี/10270 จ.สมุทรปราการ",
+      "ShipToParty": "11001056",
+      "StorageLocation": "FG01",
+      "DeliveryDocumentItemText": "ชาวเกาะ กะทิอบควันเทียน12x1000ml."
     },
     {
       "DO": "1410284554",
@@ -259,7 +299,12 @@
       "Batch": "260701",
       "batchPlan": "260701",
       "vrfyBatch": "260701",
-      "match": true
+      "match": true,
+      "batchStatus": "MATCH",
+      "ShipToFullName": "ห้างหุ้นส่วนจำกัด เอกเสรี/10270 จ.สมุทรปราการ",
+      "ShipToParty": "11001056",
+      "StorageLocation": "FG01",
+      "DeliveryDocumentItemText": "คิงส์ไอแลนด์ วุ้นมะพร้าวกลิ่นสละ12x1kg."
     },
     {
       "DO": "1410284554",
@@ -288,7 +333,12 @@
       "Batch": "2607130001",
       "batchPlan": "2607130001",
       "vrfyBatch": "2607130001",
-      "match": true
+      "match": true,
+      "batchStatus": "MATCH",
+      "ShipToFullName": "ห้างหุ้นส่วนจำกัด เอกเสรี/10270 จ.สมุทรปราการ",
+      "ShipToParty": "11001056",
+      "StorageLocation": "FG01",
+      "DeliveryDocumentItemText": "ชาวเกาะ กะทิ12x1000ml."
     },
     {
       "DO": "1410284555",
@@ -317,7 +367,12 @@
       "Batch": "260623",
       "batchPlan": "260623",
       "vrfyBatch": "260623",
-      "match": true
+      "match": true,
+      "batchStatus": "MATCH",
+      "ShipToFullName": "บจก.เซ็นทรัล ฟู้ด โฮลเซลล์สาขาศรีนครินทร์ 1/10270 จ.สมุทรปราการ",
+      "ShipToParty": "11035203",
+      "StorageLocation": "FG01",
+      "DeliveryDocumentItemText": "ไมค์ แซ่บม่วน น้ำปลาร้าปรุงสุก 24x380ml"
     },
     {
       "DO": "1410284555",
@@ -346,7 +401,12 @@
       "Batch": "260814",
       "batchPlan": "260814",
       "vrfyBatch": "260814",
-      "match": true
+      "match": true,
+      "batchStatus": "MATCH",
+      "ShipToFullName": "บจก.เซ็นทรัล ฟู้ด โฮลเซลล์สาขาศรีนครินทร์ 1/10270 จ.สมุทรปราการ",
+      "ShipToParty": "11035203",
+      "StorageLocation": "FG01",
+      "DeliveryDocumentItemText": "แซบไมค์ น้ำปลาร้าสูตรส้มตำ330ml.แพ็ค 6"
     },
     {
       "DO": "1410284560",
@@ -375,7 +435,12 @@
       "Batch": "260814",
       "batchPlan": "260814",
       "vrfyBatch": "260814",
-      "match": true
+      "match": true,
+      "batchStatus": "MATCH",
+      "ShipToFullName": "คุณเอ ชนะ ศรีราชา/20230 จ.ชลบุรี",
+      "ShipToParty": "11102737",
+      "StorageLocation": "FG01",
+      "DeliveryDocumentItemText": "แซ่บไมค์ น้ำปลาร้าปรุงสุกส้มตำ24x330ml."
     },
     {
       "DO": "1410284561",
@@ -404,7 +469,12 @@
       "Batch": "260814",
       "batchPlan": "260814",
       "vrfyBatch": "260814",
-      "match": true
+      "match": true,
+      "batchStatus": "MATCH",
+      "ShipToFullName": "บจก.เซ็นทรัล ฟู้ด โฮลเซลล์สาขาอมตะ/20000 จ.ชลบุรี",
+      "ShipToParty": "11035354",
+      "StorageLocation": "FG01",
+      "DeliveryDocumentItemText": "แซบไมค์ น้ำปลาร้าสูตรส้มตำ330ml.แพ็ค 6"
     },
     {
       "DO": "1410284563",
@@ -433,7 +503,12 @@
       "Batch": "2607160001",
       "batchPlan": "2607160001",
       "vrfyBatch": "2607160001",
-      "match": true
+      "match": true,
+      "batchStatus": "MATCH",
+      "ShipToFullName": "บจก.สุวรรณชาด สาขาสะพานสูง/10240 กรุงเทพมหานคร",
+      "ShipToParty": "11000671",
+      "StorageLocation": "FG01",
+      "DeliveryDocumentItemText": "วีฟิท นมข้าวยาคู36x200ml."
     },
     {
       "DO": "1410284568",
@@ -462,7 +537,12 @@
       "Batch": "2607280001",
       "batchPlan": "2607280001",
       "vrfyBatch": "2607280001",
-      "match": true
+      "match": true,
+      "batchStatus": "MATCH",
+      "ShipToFullName": "บมจ.ซีพี แอ็กซ์ตร้าคลังสินค้าอาหารแห้ง-บางนา/10570 จ.สมุทรปราการ",
+      "ShipToParty": "11100022",
+      "StorageLocation": "FG01",
+      "DeliveryDocumentItemText": "ชาวเกาะ กะทิ36x250ml.Autopack"
     },
     {
       "DO": "1410284586",
@@ -491,7 +571,12 @@
       "Batch": "260623",
       "batchPlan": "260623",
       "vrfyBatch": "260623",
-      "match": true
+      "match": true,
+      "batchStatus": "MATCH",
+      "ShipToFullName": "บริษัท เก้าล้านการค้า จำกัด/55160 จ.น่าน",
+      "ShipToParty": "11002686",
+      "StorageLocation": "FG01",
+      "DeliveryDocumentItemText": "ไมค์ แซ่บม่วน น้ำปลาร้าปรุงสุก 24x380ml"
     },
     {
       "DO": "80603094",
@@ -520,7 +605,12 @@
       "Batch": "2607140001",
       "batchPlan": "2607140001",
       "vrfyBatch": "2607140001",
-      "match": true
+      "match": true,
+      "batchStatus": "MATCH",
+      "ShipToFullName": "Company ศูนย์กระจายสินค้า จ.ระยอง/",
+      "ShipToParty": "9611",
+      "StorageLocation": "FG01",
+      "DeliveryDocumentItemText": "ชาวเกาะ กะทิ80x65ml."
     },
     {
       "DO": "80603094",
@@ -549,7 +639,50 @@
       "Batch": "2607220001",
       "batchPlan": "2607220001",
       "vrfyBatch": "2607220001",
-      "match": true
+      "match": true,
+      "batchStatus": "MATCH",
+      "ShipToFullName": "Company ศูนย์กระจายสินค้า จ.ระยอง/",
+      "ShipToParty": "9611",
+      "StorageLocation": "FG01",
+      "DeliveryDocumentItemText": "ชาวเกาะ กะทิ36x150ml."
+    },
+    {
+      "DO": "80603094",
+      "SO": "4200049188",
+      "ITEM": "000030",
+      "Material": "F01011301000",
+      "FirstBatch": [
+        {
+          "Batch": "2607130001",
+          "QTY": "15"
+        },
+        {
+          "Batch": "2607270001",
+          "QTY": "55"
+        }
+      ],
+      "province": "ระยอง",
+      "trip_number": "BKKCT-120926-025",
+      "sku_descriptions": "ชาวเกาะ กะทิ36x250ml.Autopack",
+      "TripHeader": 200,
+      "qty": 15,
+      "Vbeln": "80603094",
+      "ReferenceSDDocument": "4200049188",
+      "DistributionChannel": "99",
+      "ActualDeliveryQuantity": "15",
+      "DeliveryQuantityUnit": "CAR",
+      "RegionName": "ระยอง",
+      "sapMaterial": "F01011301000",
+      "ReferenceSDDocumentItem": "000030",
+      "Batch": "2607130001",
+      "batchPlan": "2607130001",
+      "vrfyBatch": "2607130001",
+      "match": true,
+      "batchStatus": "MATCH",
+      "ShipToFullName": "Company ศูนย์กระจายสินค้า จ.ระยอง/",
+      "ShipToParty": "9611",
+      "StorageLocation": "FG01",
+      "DeliveryDocumentItemText": "ชาวเกาะ กะทิ36x250ml.Autopack"
     },
     {
       "DO": "80603094",
@@ -582,40 +715,12 @@
       "Batch": "2607270001",
       "batchPlan": "2607270001",
       "vrfyBatch": "2607270001",
-      "match": true
-    },
-    {
-      "DO": "80603094",
-      "SO": "4200049188",
-      "ITEM": "000030",
-      "Material": "F01011301000",
-      "FirstBatch": [
-        {
-          "Batch": "2607130001",
-          "QTY": "15"
-        },
-        {
-          "Batch": "2607270001",
-          "QTY": "55"
-        }
-      ],
-      "province": "ระยอง",
-      "trip_number": "BKKCT-120926-025",
-      "sku_descriptions": "ชาวเกาะ กะทิ36x250ml.Autopack",
-      "TripHeader": 200,
-      "qty": 15,
-      "Vbeln": "80603094",
-      "ReferenceSDDocument": "4200049188",
-      "DistributionChannel": "99",
-      "ActualDeliveryQuantity": "15",
-      "DeliveryQuantityUnit": "CAR",
-      "RegionName": "ระยอง",
-      "sapMaterial": "F01011301000",
-      "ReferenceSDDocumentItem": "000030",
-      "Batch": "2607130001",
-      "batchPlan": "2607130001",
-      "vrfyBatch": "2607130001",
-      "match": true
+      "match": true,
+      "batchStatus": "MATCH",
+      "ShipToFullName": "Company ศูนย์กระจายสินค้า จ.ระยอง/",
+      "ShipToParty": "9611",
+      "StorageLocation": "FG01",
+      "DeliveryDocumentItemText": "ชาวเกาะ กะทิ36x250ml.Autopack"
     },
     {
       "DO": "80603094",
@@ -644,7 +749,12 @@
       "Batch": "2608100001",
       "batchPlan": "2608100001",
       "vrfyBatch": "2608100001",
-      "match": true
+      "match": true,
+      "batchStatus": "MATCH",
+      "ShipToFullName": "Company ศูนย์กระจายสินค้า จ.ระยอง/",
+      "ShipToParty": "9611",
+      "StorageLocation": "FG01",
+      "DeliveryDocumentItemText": "ชาวเกาะ กะทิขวด36x250ml."
     },
     {
       "DO": "80603094",
@@ -673,7 +783,12 @@
       "Batch": "2605300001",
       "batchPlan": "2605300001",
       "vrfyBatch": "2605300001",
-      "match": true
+      "match": true,
+      "batchStatus": "MATCH",
+      "ShipToFullName": "Company ศูนย์กระจายสินค้า จ.ระยอง/",
+      "ShipToParty": "9611",
+      "StorageLocation": "FG01",
+      "DeliveryDocumentItemText": "ชาวเกาะ กะทิ24x500ml."
     },
     {
       "DO": "80603094",
@@ -702,7 +817,12 @@
       "Batch": "2608110001",
       "batchPlan": "2608110001",
       "vrfyBatch": "2608110001",
-      "match": true
+      "match": true,
+      "batchStatus": "MATCH",
+      "ShipToFullName": "Company ศูนย์กระจายสินค้า จ.ระยอง/",
+      "ShipToParty": "9611",
+      "StorageLocation": "FG01",
+      "DeliveryDocumentItemText": "ชาวเกาะ กะทิขวด 24x500 ml."
     },
     {
       "DO": "80603094",
@@ -731,7 +851,12 @@
       "Batch": "2607130001",
       "batchPlan": "2607130001",
       "vrfyBatch": "2607130001",
-      "match": true
+      "match": true,
+      "batchStatus": "MATCH",
+      "ShipToFullName": "Company ศูนย์กระจายสินค้า จ.ระยอง/",
+      "ShipToParty": "9611",
+      "StorageLocation": "FG01",
+      "DeliveryDocumentItemText": "ชาวเกาะ กะทิ12x1000ml."
     },
     {
       "DO": "80603094",
@@ -760,7 +885,12 @@
       "Batch": "2608180001",
       "batchPlan": "2608180001",
       "vrfyBatch": "2608180001",
-      "match": true
+      "match": true,
+      "batchStatus": "MATCH",
+      "ShipToFullName": "Company ศูนย์กระจายสินค้า จ.ระยอง/",
+      "ShipToParty": "9611",
+      "StorageLocation": "FG01",
+      "DeliveryDocumentItemText": "ชาวเกาะ กะทิ12x1000ml.GEMINA."
     },
     {
       "DO": "80603094",
@@ -789,7 +919,12 @@
       "Batch": "2607140001",
       "batchPlan": "2607140001",
       "vrfyBatch": "2607140001",
-      "match": true
+      "match": true,
+      "batchStatus": "MATCH",
+      "ShipToFullName": "Company ศูนย์กระจายสินค้า จ.ระยอง/",
+      "ShipToParty": "9611",
+      "StorageLocation": "FG01",
+      "DeliveryDocumentItemText": "ชาวเกาะ น้ำมะพร้าวขวด 36x250ml."
     },
     {
       "DO": "80603094",
@@ -818,7 +953,12 @@
       "Batch": "2608270001",
       "batchPlan": "2608270001",
       "vrfyBatch": "2608270001",
-      "match": true
+      "match": true,
+      "batchStatus": "MATCH",
+      "ShipToFullName": "Company ศูนย์กระจายสินค้า จ.ระยอง/",
+      "ShipToParty": "9611",
+      "StorageLocation": "FG01",
+      "DeliveryDocumentItemText": "ชาวเกาะ น้ำมะพร้าวขวด 12x1000ml."
     },
     {
       "DO": "80603094",
@@ -847,7 +987,12 @@
       "Batch": "2608040001",
       "batchPlan": "2608040001",
       "vrfyBatch": "2608040001",
-      "match": true
+      "match": true,
+      "batchStatus": "MATCH",
+      "ShipToFullName": "Company ศูนย์กระจายสินค้า จ.ระยอง/",
+      "ShipToParty": "9611",
+      "StorageLocation": "FG01",
+      "DeliveryDocumentItemText": "วีฟิท นมข้าวกล้องงอก7ชนิด36x250ml."
     },
     {
       "DO": "80603094",
@@ -876,7 +1021,12 @@
       "Batch": "2608260001",
       "batchPlan": "2608260001",
       "vrfyBatch": "2608260001",
-      "match": true
+      "match": true,
+      "batchStatus": "MATCH",
+      "ShipToFullName": "Company ศูนย์กระจายสินค้า จ.ระยอง/",
+      "ShipToParty": "9611",
+      "StorageLocation": "FG01",
+      "DeliveryDocumentItemText": "วีฟิท นมข้าวกล้องผสมงาดำ36x250ml."
     },
     {
       "DO": "80603094",
@@ -905,7 +1055,12 @@
       "Batch": "260717",
       "batchPlan": "260717",
       "vrfyBatch": "260717",
-      "match": true
+      "match": true,
+      "batchStatus": "MATCH",
+      "ShipToFullName": "Company ศูนย์กระจายสินค้า จ.ระยอง/",
+      "ShipToParty": "9611",
+      "StorageLocation": "PET1",
+      "DeliveryDocumentItemText": "LM DFเนื้อวัวไก่แซลมอนผักเยลลี่ 70gx12x4"
     },
     {
       "DO": "80603094",
@@ -934,7 +1089,12 @@
       "Batch": "260310",
       "batchPlan": "260310",
       "vrfyBatch": "260310",
-      "match": true
+      "match": true,
+      "batchStatus": "MATCH",
+      "ShipToFullName": "Company ศูนย์กระจายสินค้า จ.ระยอง/",
+      "ShipToParty": "9611",
+      "StorageLocation": "PET1",
+      "DeliveryDocumentItemText": "LM CF ไก่หน้าปลาทูในเยลลี่ 70gx12x4"
     },
     {
       "DO": "80603094",
@@ -963,7 +1123,12 @@
       "Batch": "260502",
       "batchPlan": "260502",
       "vrfyBatch": "260502",
-      "match": true
+      "match": true,
+      "batchStatus": "MATCH",
+      "ShipToFullName": "Company ศูนย์กระจายสินค้า จ.ระยอง/",
+      "ShipToParty": "9611",
+      "StorageLocation": "PET1",
+      "DeliveryDocumentItemText": "LM CF ปลาทูน่ามูสรสนมแพะ 70gx12x4"
     },
     {
       "DO": "80603094",
@@ -992,7 +1157,12 @@
       "Batch": "260814",
       "batchPlan": "260814",
       "vrfyBatch": "260814",
-      "match": true
+      "match": true,
+      "batchStatus": "MATCH",
+      "ShipToFullName": "Company ศูนย์กระจายสินค้า จ.ระยอง/",
+      "ShipToParty": "9611",
+      "StorageLocation": "FG01",
+      "DeliveryDocumentItemText": "แซ่บไมค์ น้ำปลาร้าปรุงสุกส้มตำ24x330ml."
     },
     {
       "DO": "80603094",
@@ -1021,7 +1191,12 @@
       "Batch": "260717",
       "batchPlan": "260717",
       "vrfyBatch": "260717",
-      "match": true
+      "match": true,
+      "batchStatus": "MATCH",
+      "ShipToFullName": "Company ศูนย์กระจายสินค้า จ.ระยอง/",
+      "ShipToParty": "9611",
+      "StorageLocation": "FG01",
+      "DeliveryDocumentItemText": "แซ่บไมค์ น้ำจิ้มสุกี้พริกเกาหลี24x400ml."
     },
     {
       "DO": "80603094",
@@ -1050,7 +1225,12 @@
       "Batch": "260723",
       "batchPlan": "260723",
       "vrfyBatch": "260723",
-      "match": true
+      "match": true,
+      "batchStatus": "MATCH",
+      "ShipToFullName": "Company ศูนย์กระจายสินค้า จ.ระยอง/",
+      "ShipToParty": "9611",
+      "StorageLocation": "FG01",
+      "DeliveryDocumentItemText": "แซ่บไมค์ น้ำมะขามเปียกเข้มข้น 24x400ml."
     },
     {
       "DO": "80603094",
@@ -1079,7 +1259,12 @@
       "Batch": "260813",
       "batchPlan": "260813",
       "vrfyBatch": "260813",
-      "match": true
+      "match": true,
+      "batchStatus": "MATCH",
+      "ShipToFullName": "Company ศูนย์กระจายสินค้า จ.ระยอง/",
+      "ShipToParty": "9611",
+      "StorageLocation": "FG01",
+      "DeliveryDocumentItemText": "วุ้นเส้นแห้ง ต้นน้ำ 35g (1x25x10)"
     },
     {
       "DO": "80603094",
@@ -1108,7 +1293,12 @@
       "Batch": "260813",
       "batchPlan": "260813",
       "vrfyBatch": "260813",
-      "match": true
+      "match": true,
+      "batchStatus": "MATCH",
+      "ShipToFullName": "Company ศูนย์กระจายสินค้า จ.ระยอง/",
+      "ShipToParty": "9611",
+      "StorageLocation": "FG01",
+      "DeliveryDocumentItemText": "วุ้นเส้นแห้ง ต้นน้ำ 70g (1x12x10)"
     },
     {
       "DO": "80603094",
@@ -1137,7 +1327,12 @@
       "Batch": "260902",
       "batchPlan": "260902",
       "vrfyBatch": "260902",
-      "match": true
+      "match": true,
+      "batchStatus": "MATCH",
+      "ShipToFullName": "Company ศูนย์กระจายสินค้า จ.ระยอง/",
+      "ShipToParty": "9611",
+      "StorageLocation": "FG01",
+      "DeliveryDocumentItemText": "ต้นน้ำ วุ้นเส้นสด200g.(1x3x25)"
     },
     {
       "DO": "80603094",
@@ -1166,7 +1361,12 @@
       "Batch": "260903",
       "batchPlan": "260904",
       "vrfyBatch": "260903",
-      "match": false
+      "match": false,
+      "batchStatus": "MISMATCH",
+      "ShipToFullName": "Company ศูนย์กระจายสินค้า จ.ระยอง/",
+      "ShipToParty": "9611",
+      "StorageLocation": "FG01",
+      "DeliveryDocumentItemText": "ต้นน้ำ วุ้นเส้นสด 500g. (1x3x10)"
     },
     {
       "DO": "80603094",
@@ -1195,7 +1395,12 @@
       "Batch": "260904",
       "batchPlan": "260904",
       "vrfyBatch": "260904",
-      "match": true
+      "match": false,
+      "batchStatus": "MISMATCH",
+      "ShipToFullName": "Company ศูนย์กระจายสินค้า จ.ระยอง/",
+      "ShipToParty": "9611",
+      "StorageLocation": "FG01",
+      "DeliveryDocumentItemText": "ต้นน้ำ วุ้นเส้นสด 500g. (1x3x10)"
     },
     {
       "DO": "80603094",
@@ -1224,7 +1429,12 @@
       "Batch": "260831",
       "batchPlan": "260831",
       "vrfyBatch": "260831",
-      "match": true
+      "match": true,
+      "batchStatus": "MATCH",
+      "ShipToFullName": "Company ศูนย์กระจายสินค้า จ.ระยอง/",
+      "ShipToParty": "9611",
+      "StorageLocation": "FG01",
+      "DeliveryDocumentItemText": "ซูโม่ คุ้กกี้ไส้ครีม (28G x 12 x 12)"
     },
     {
       "DO": "80603094",
@@ -1253,7 +1463,12 @@
       "Batch": "260813",
       "batchPlan": "260813",
       "vrfyBatch": "260813",
-      "match": true
+      "match": true,
+      "batchStatus": "MATCH",
+      "ShipToFullName": "Company ศูนย์กระจายสินค้า จ.ระยอง/",
+      "ShipToParty": "9611",
+      "StorageLocation": "FG01",
+      "DeliveryDocumentItemText": "ปราชญา พริกไทยดำ 500x7g."
     },
     {
       "DO": "80603094",
@@ -1282,7 +1497,12 @@
       "Batch": "260807",
       "batchPlan": "260807",
       "vrfyBatch": "260807",
-      "match": true
+      "match": true,
+      "batchStatus": "MATCH",
+      "ShipToFullName": "Company ศูนย์กระจายสินค้า จ.ระยอง/",
+      "ShipToParty": "9611",
+      "StorageLocation": "FG01",
+      "DeliveryDocumentItemText": "ปราชญา พริกไทยขาว 500x5g."
     },
     {
       "DO": "80603094",
@@ -1311,7 +1531,12 @@
       "Batch": "260213",
       "batchPlan": "260213",
       "vrfyBatch": "260213",
-      "match": true
+      "match": true,
+      "batchStatus": "MATCH",
+      "ShipToFullName": "Company ศูนย์กระจายสินค้า จ.ระยอง/",
+      "ShipToParty": "9611",
+      "StorageLocation": "FG01",
+      "DeliveryDocumentItemText": "ปราชญา ผงกะหรี่ 500x5g."
     },
     {
       "DO": "80603094",
@@ -1340,7 +1565,12 @@
       "Batch": "260713",
       "batchPlan": "260713",
       "vrfyBatch": "260713",
-      "match": true
+      "match": true,
+      "batchStatus": "MATCH",
+      "ShipToFullName": "Company ศูนย์กระจายสินค้า จ.ระยอง/",
+      "ShipToParty": "9611",
+      "StorageLocation": "FG01",
+      "DeliveryDocumentItemText": "KameKame เจลลี่ รสสตรอเบอร์รี่ 48x320ml."
     },
     {
       "DO": "80603094",
@@ -1369,7 +1599,12 @@
       "Batch": "260804",
       "batchPlan": "260804",
       "vrfyBatch": "260804",
-      "match": true
+      "match": true,
+      "batchStatus": "MATCH",
+      "ShipToFullName": "Company ศูนย์กระจายสินค้า จ.ระยอง/",
+      "ShipToParty": "9611",
+      "StorageLocation": "FG01",
+      "DeliveryDocumentItemText": "KameKame เจลลี่ รสองุ่น 48x320ml."
     },
     {
       "DO": "80603094",
@@ -1398,7 +1633,12 @@
       "Batch": "260722",
       "batchPlan": "260722",
       "vrfyBatch": "260722",
-      "match": true
+      "match": true,
+      "batchStatus": "MATCH",
+      "ShipToFullName": "Company ศูนย์กระจายสินค้า จ.ระยอง/",
+      "ShipToParty": "9611",
+      "StorageLocation": "FG01",
+      "DeliveryDocumentItemText": "หยกสยาม ปลาซาร์ดีนซอสมะเขือเทศ 100x145g"
     },
     {
       "DO": "80603094",
@@ -1427,7 +1667,12 @@
       "Batch": "260828",
       "batchPlan": "260828",
       "vrfyBatch": "260828",
-      "match": true
+      "match": true,
+      "batchStatus": "MATCH",
+      "ShipToFullName": "Company ศูนย์กระจายสินค้า จ.ระยอง/",
+      "ShipToParty": "9611",
+      "StorageLocation": "FG01",
+      "DeliveryDocumentItemText": "หน่อไม้ น้ำปลาผสม 12x700ml."
     },
     {
       "DO": "80603094",
@@ -1456,7 +1701,12 @@
       "Batch": "260826",
       "batchPlan": "260826",
       "vrfyBatch": "260826",
-      "match": true
+      "match": true,
+      "batchStatus": "MATCH",
+      "ShipToFullName": "Company ศูนย์กระจายสินค้า จ.ระยอง/",
+      "ShipToParty": "9611",
+      "StorageLocation": "FG01",
+      "DeliveryDocumentItemText": "หน่อไม้ น้ำปลาผสม 12x300ml."
     },
     {
       "DO": "80603094",
@@ -1485,7 +1735,12 @@
       "Batch": "260623",
       "batchPlan": "260623",
       "vrfyBatch": "260623",
-      "match": true
+      "match": true,
+      "batchStatus": "MATCH",
+      "ShipToFullName": "Company ศูนย์กระจายสินค้า จ.ระยอง/",
+      "ShipToParty": "9611",
+      "StorageLocation": "FG01",
+      "DeliveryDocumentItemText": "ไมค์ แซ่บม่วน น้ำปลาร้าปรุงสุก 24x380ml"
     },
     {
       "DO": "80603094",
@@ -1514,7 +1769,12 @@
       "Batch": "260811",
       "batchPlan": "260811",
       "vrfyBatch": "260811",
-      "match": true
+      "match": true,
+      "batchStatus": "MATCH",
+      "ShipToFullName": "Company ศูนย์กระจายสินค้า จ.ระยอง/",
+      "ShipToParty": "9611",
+      "StorageLocation": "FG01",
+      "DeliveryDocumentItemText": "คุมะ เจลลี่จุ๊บลิ้นจี่ 48x320 ml."
     },
     {
       "DO": "80603094",
@@ -1543,7 +1803,12 @@
       "Batch": "260829",
       "batchPlan": "260829",
       "vrfyBatch": "260829",
-      "match": true
+      "match": true,
+      "batchStatus": "MATCH",
+      "ShipToFullName": "Company ศูนย์กระจายสินค้า จ.ระยอง/",
+      "ShipToParty": "9611",
+      "StorageLocation": "FG01",
+      "DeliveryDocumentItemText": "คุมะ เจลลี่จุ๊บโคล่า 48x320ml."
     },
     {
       "DO": "80603094",
@@ -1572,7 +1837,12 @@
       "Batch": "260822",
       "batchPlan": "260822",
       "vrfyBatch": "260822",
-      "match": true
+      "match": true,
+      "batchStatus": "MATCH",
+      "ShipToFullName": "Company ศูนย์กระจายสินค้า จ.ระยอง/",
+      "ShipToParty": "9611",
+      "StorageLocation": "FG01",
+      "DeliveryDocumentItemText": "MAG MAG บ๊วยคืนชีพ 144x20 G."
     },
     {
       "DO": "80603094",
@@ -1601,7 +1871,12 @@
       "Batch": "260810",
       "batchPlan": "260810",
       "vrfyBatch": "260810",
-      "match": true
+      "match": true,
+      "batchStatus": "MATCH",
+      "ShipToFullName": "Company ศูนย์กระจายสินค้า จ.ระยอง/",
+      "ShipToParty": "9611",
+      "StorageLocation": "FG01",
+      "DeliveryDocumentItemText": "MAG MAG บ๊วยคืนซ่ากลิ่นบ๊วยโซดา 12x320ml"
     },
     {
       "DO": "80603094",
@@ -1630,7 +1905,12 @@
       "Batch": "260813",
       "batchPlan": "260813",
       "vrfyBatch": "260813",
-      "match": true
+      "match": true,
+      "batchStatus": "MATCH",
+      "ShipToFullName": "Company ศูนย์กระจายสินค้า จ.ระยอง/",
+      "ShipToParty": "9611",
+      "StorageLocation": "FG01",
+      "DeliveryDocumentItemText": "อีฟ น้ำเก๊กฮวย 24x350ml."
     },
     {
       "DO": "80603094",
@@ -1659,7 +1939,12 @@
       "Batch": "260628",
       "batchPlan": "260628",
       "vrfyBatch": "260628",
-      "match": true
+      "match": true,
+      "batchStatus": "MATCH",
+      "ShipToFullName": "Company ศูนย์กระจายสินค้า จ.ระยอง/",
+      "ShipToParty": "9611",
+      "StorageLocation": "FG01",
+      "DeliveryDocumentItemText": "วิตอะเดย์ น้ำวิตามินไครแซนเทมั่ม24x470ml"
     },
     {
       "DO": "80603094",
@@ -1688,7 +1973,12 @@
       "Batch": "260804",
       "batchPlan": "260804",
       "vrfyBatch": "260804",
-      "match": true
+      "match": true,
+      "batchStatus": "MATCH",
+      "ShipToFullName": "Company ศูนย์กระจายสินค้า จ.ระยอง/",
+      "ShipToParty": "9611",
+      "StorageLocation": "FG01",
+      "DeliveryDocumentItemText": "วิตอะเดย์ น้ำวิตามินซีกลิ่นพีช 24x470ml."
     },
     {
       "DO": "80603094",
@@ -1717,7 +2007,12 @@
       "Batch": "260901",
       "batchPlan": "260901",
       "vrfyBatch": "260901",
-      "match": true
+      "match": true,
+      "batchStatus": "MATCH",
+      "ShipToFullName": "Company ศูนย์กระจายสินค้า จ.ระยอง/",
+      "ShipToParty": "9611",
+      "StorageLocation": "FG01",
+      "DeliveryDocumentItemText": "เชฟโปร ผงปรุงรสอาหารสูตรเข้มข้น 80x75G."
     },
     {
       "DO": "80603094",
@@ -1746,7 +2041,12 @@
       "Batch": "260815",
       "batchPlan": "260815",
       "vrfyBatch": "260815",
-      "match": true
+      "match": true,
+      "batchStatus": "MATCH",
+      "ShipToFullName": "Company ศูนย์กระจายสินค้า จ.ระยอง/",
+      "ShipToParty": "9611",
+      "StorageLocation": "FG01",
+      "DeliveryDocumentItemText": "บ้านแพ้ว น้ำตาลสด 24x320ml."
     },
     {
       "DO": "80603095",
@@ -1775,7 +2075,12 @@
       "Batch": "2608040001",
       "batchPlan": "2608040001",
       "vrfyBatch": "2608040001",
-      "match": true
+      "match": true,
+      "batchStatus": "MATCH",
+      "ShipToFullName": "Company ศูนย์กระจายสินค้ารังสิต/",
+      "ShipToParty": "9613",
+      "StorageLocation": "FG01",
+      "DeliveryDocumentItemText": "ชาวเกาะ กะทิหัวกะทิ  36x250ml."
     },
     {
       "DO": "80603095",
@@ -1804,7 +2109,12 @@
       "Batch": "2608180001",
       "batchPlan": "2608180001",
       "vrfyBatch": "2608180001",
-      "match": true
+      "match": true,
+      "batchStatus": "MATCH",
+      "ShipToFullName": "Company ศูนย์กระจายสินค้ารังสิต/",
+      "ShipToParty": "9613",
+      "StorageLocation": "FG01",
+      "DeliveryDocumentItemText": "ชาวเกาะ กะทิ12x1000ml.GEMINA."
     },
     {
       "DO": "80603095",
@@ -1833,7 +2143,12 @@
       "Batch": "2606090001",
       "batchPlan": "2606090001",
       "vrfyBatch": "2606090001",
-      "match": true
+      "match": true,
+      "batchStatus": "MATCH",
+      "ShipToFullName": "Company ศูนย์กระจายสินค้ารังสิต/",
+      "ShipToParty": "9613",
+      "StorageLocation": "FG01",
+      "DeliveryDocumentItemText": "ชาวเกาะ กะทิอบควันเทียน12x1000ml."
     },
     {
       "DO": "80603095",
@@ -1862,7 +2177,12 @@
       "Batch": "260815",
       "batchPlan": "260815",
       "vrfyBatch": "260815",
-      "match": true
+      "match": true,
+      "batchStatus": "MATCH",
+      "ShipToFullName": "Company ศูนย์กระจายสินค้ารังสิต/",
+      "ShipToParty": "9613",
+      "StorageLocation": "FG01",
+      "DeliveryDocumentItemText": "โยคุน้ำผลไม้ ผสมวุ้นรสเมล่อน 48x300ml."
     },
     {
       "DO": "80603095",
@@ -1891,36 +2211,12 @@
       "Batch": "260902",
       "batchPlan": "260902",
       "vrfyBatch": "260902",
-      "match": true
-    },
-    {
-      "DO": "80603095",
-      "SO": "4200049170",
-      "ITEM": "000140",
-      "Material": "T09021901000",
-      "FirstBatch": [
-        {
-          "Batch": "260829",
-          "QTY": "1"
-        }
-      ],
-      "province": "ปทุมธานี",
-      "trip_number": "BKKCT-120926-028",
-      "sku_descriptions": "ต้นน้ำ วุ้นเส้นสด 12x1000g.",
-      "TripHeader": 200,
-      "qty": 1,
-      "Vbeln": "80603095",
-      "ReferenceSDDocument": "4200049170",
-      "DistributionChannel": "99",
-      "ActualDeliveryQuantity": "1",
-      "DeliveryQuantityUnit": "CAR",
-      "RegionName": "ปทุมธานี",
-      "sapMaterial": "T09021901000",
-      "ReferenceSDDocumentItem": "000140",
-      "Batch": "260826",
-      "batchPlan": "260829",
-      "vrfyBatch": "260826",
-      "match": false
+      "match": true,
+      "batchStatus": "MATCH",
+      "ShipToFullName": "Company ศูนย์กระจายสินค้ารังสิต/",
+      "ShipToParty": "9613",
+      "StorageLocation": "FG01",
+      "DeliveryDocumentItemText": "ต้นน้ำ วุ้นเส้นสด200g.(1x3x25)"
     },
     {
       "DO": "80603095",
@@ -1949,7 +2245,12 @@
       "Batch": "260828",
       "batchPlan": "260829",
       "vrfyBatch": "260828",
-      "match": false
+      "match": false,
+      "batchStatus": "MISMATCH",
+      "ShipToFullName": "Company ศูนย์กระจายสินค้ารังสิต/",
+      "ShipToParty": "9613",
+      "StorageLocation": "FG01",
+      "DeliveryDocumentItemText": "ต้นน้ำ วุ้นเส้นสด 12x1000g."
     },
     {
       "DO": "80603095",
@@ -1978,7 +2279,46 @@
       "Batch": "260829",
       "batchPlan": "260829",
       "vrfyBatch": "260829",
-      "match": true
+      "match": false,
+      "batchStatus": "MISMATCH",
+      "ShipToFullName": "Company ศูนย์กระจายสินค้ารังสิต/",
+      "ShipToParty": "9613",
+      "StorageLocation": "FG01",
+      "DeliveryDocumentItemText": "ต้นน้ำ วุ้นเส้นสด 12x1000g."
+    },
+    {
+      "DO": "80603095",
+      "SO": "4200049170",
+      "ITEM": "000140",
+      "Material": "T09021901000",
+      "FirstBatch": [
+        {
+          "Batch": "260829",
+          "QTY": "1"
+        }
+      ],
+      "province": "ปทุมธานี",
+      "trip_number": "BKKCT-120926-028",
+      "sku_descriptions": "ต้นน้ำ วุ้นเส้นสด 12x1000g.",
+      "TripHeader": 200,
+      "qty": 1,
+      "Vbeln": "80603095",
+      "ReferenceSDDocument": "4200049170",
+      "DistributionChannel": "99",
+      "ActualDeliveryQuantity": "1",
+      "DeliveryQuantityUnit": "CAR",
+      "RegionName": "ปทุมธานี",
+      "sapMaterial": "T09021901000",
+      "ReferenceSDDocumentItem": "000140",
+      "Batch": "260826",
+      "batchPlan": "260829",
+      "vrfyBatch": "260826",
+      "match": false,
+      "batchStatus": "MISMATCH",
+      "ShipToFullName": "Company ศูนย์กระจายสินค้ารังสิต/",
+      "ShipToParty": "9613",
+      "StorageLocation": "FG01",
+      "DeliveryDocumentItemText": "ต้นน้ำ วุ้นเส้นสด 12x1000g."
     },
     {
       "DO": "80603095",
@@ -2007,7 +2347,12 @@
       "Batch": "260611",
       "batchPlan": "260611",
       "vrfyBatch": "260611",
-      "match": true
+      "match": true,
+      "batchStatus": "MATCH",
+      "ShipToFullName": "Company ศูนย์กระจายสินค้ารังสิต/",
+      "ShipToParty": "9613",
+      "StorageLocation": "FG01",
+      "DeliveryDocumentItemText": "เอ็มทีบายแม่ตุ๊ก น้ำมะนาว12x1000ml."
     },
     {
       "DO": "80603095",
@@ -2036,7 +2381,12 @@
       "Batch": "260718",
       "batchPlan": "260718",
       "vrfyBatch": "260718",
-      "match": true
+      "match": true,
+      "batchStatus": "MATCH",
+      "ShipToFullName": "Company ศูนย์กระจายสินค้ารังสิต/",
+      "ShipToParty": "9613",
+      "StorageLocation": "FG01",
+      "DeliveryDocumentItemText": "เอ็มทีบายแม่ตุ๊ก กระเทียมดองถ้วย72x200g."
     },
     {
       "DO": "80603095",
@@ -2065,7 +2415,12 @@
       "Batch": "260814",
       "batchPlan": "260814",
       "vrfyBatch": "260814",
-      "match": true
+      "match": true,
+      "batchStatus": "MATCH",
+      "ShipToFullName": "Company ศูนย์กระจายสินค้ารังสิต/",
+      "ShipToParty": "9613",
+      "StorageLocation": "FG01",
+      "DeliveryDocumentItemText": "เอ็มทีบายแม่ตุ๊ก กระเทียมดองขวด24x850ml."
     },
     {
       "DO": "80603095",
@@ -2094,7 +2449,12 @@
       "Batch": "260824",
       "batchPlan": "260824",
       "vrfyBatch": "260824",
-      "match": true
+      "match": true,
+      "batchStatus": "MATCH",
+      "ShipToFullName": "Company ศูนย์กระจายสินค้ารังสิต/",
+      "ShipToParty": "9613",
+      "StorageLocation": "FG01",
+      "DeliveryDocumentItemText": "วอยซ์ แครกเกอร์ช็อกโกแลต (24Gx12x12)"
     },
     {
       "DO": "80603095",
@@ -2123,7 +2483,12 @@
       "Batch": "260817",
       "batchPlan": "260817",
       "vrfyBatch": "260817",
-      "match": true
+      "match": true,
+      "batchStatus": "MATCH",
+      "ShipToFullName": "Company ศูนย์กระจายสินค้ารังสิต/",
+      "ShipToParty": "9613",
+      "StorageLocation": "FG01",
+      "DeliveryDocumentItemText": "วอยซ์ วาฟเฟิลช็อคโกมอลค่า (21Gx12x12)"
     },
     {
       "DO": "80603095",
@@ -2152,7 +2517,12 @@
       "Batch": "260814",
       "batchPlan": "260814",
       "vrfyBatch": "260814",
-      "match": true
+      "match": true,
+      "batchStatus": "MATCH",
+      "ShipToFullName": "Company ศูนย์กระจายสินค้ารังสิต/",
+      "ShipToParty": "9613",
+      "StorageLocation": "FG01",
+      "DeliveryDocumentItemText": "แดซอง สาหร่ายม้วน รสดั้งเดิม 288x5g."
     },
     {
       "DO": "80603095",
@@ -2181,7 +2551,12 @@
       "Batch": "260803",
       "batchPlan": "260803",
       "vrfyBatch": "260803",
-      "match": true
+      "match": true,
+      "batchStatus": "MATCH",
+      "ShipToFullName": "Company ศูนย์กระจายสินค้ารังสิต/",
+      "ShipToParty": "9613",
+      "StorageLocation": "FG01",
+      "DeliveryDocumentItemText": "เลิฟลี่บอย น้ำหวานครีมโซดา 12x750ml."
     },
     {
       "DO": "80603095",
@@ -2210,7 +2585,12 @@
       "Batch": "260803",
       "batchPlan": "260803",
       "vrfyBatch": "260803",
-      "match": true
+      "match": true,
+      "batchStatus": "MATCH",
+      "ShipToFullName": "Company ศูนย์กระจายสินค้ารังสิต/",
+      "ShipToParty": "9613",
+      "StorageLocation": "FG01",
+      "DeliveryDocumentItemText": "เลิฟลี่บอย น้ำหวานน้ำผึ้งมะนาว 12x750ml."
     },
     {
       "DO": "80603095",
@@ -2239,7 +2619,12 @@
       "Batch": "260907",
       "batchPlan": "260907",
       "vrfyBatch": "260907",
-      "match": true
+      "match": true,
+      "batchStatus": "MATCH",
+      "ShipToFullName": "Company ศูนย์กระจายสินค้ารังสิต/",
+      "ShipToParty": "9613",
+      "StorageLocation": "FG01",
+      "DeliveryDocumentItemText": "ซันนี่ ฮันนี่ น้ำผึ้งมะนาว 12x350ml."
     },
     {
       "DO": "80603095",
@@ -2268,7 +2653,12 @@
       "Batch": "260706",
       "batchPlan": "260706",
       "vrfyBatch": "260706",
-      "match": true
+      "match": true,
+      "batchStatus": "MATCH",
+      "ShipToFullName": "Company ศูนย์กระจายสินค้ารังสิต/",
+      "ShipToParty": "9613",
+      "StorageLocation": "FG01",
+      "DeliveryDocumentItemText": "คุมะ เจลลี่จุ๊บรสส้ม 48x320ml."
     },
     {
       "DO": "80603095",
@@ -2297,7 +2687,12 @@
       "Batch": "260803",
       "batchPlan": "260803",
       "vrfyBatch": "260803",
-      "match": true
+      "match": true,
+      "batchStatus": "MATCH",
+      "ShipToFullName": "Company ศูนย์กระจายสินค้ารังสิต/",
+      "ShipToParty": "9613",
+      "StorageLocation": "FG01",
+      "DeliveryDocumentItemText": "ไทนี่โอ มินิคุกกี้ไส้ครีม (28GX12X12)"
     },
     {
       "DO": "80603096",
@@ -2326,40 +2721,12 @@
       "Batch": "2607280001",
       "batchPlan": "2607280001",
       "vrfyBatch": "2607280001",
-      "match": true
-    },
-    {
-      "DO": "80603096",
-      "SO": "4200049182",
-      "ITEM": "000060",
-      "Material": "F01011901000",
-      "FirstBatch": [
-        {
-          "Batch": "2607090001",
-          "QTY": "29"
-        },
-        {
-          "Batch": "2607080001",
-          "QTY": "1"
-        }
-      ],
-      "province": "ปทุมธานี",
-      "trip_number": "BKKCT-120926-028",
-      "sku_descriptions": "ชาวเกาะ กะทิ12x1000ml.",
-      "TripHeader": 200,
-      "qty": 29,
-      "Vbeln": "80603096",
-      "ReferenceSDDocument": "4200049182",
-      "DistributionChannel": "99",
-      "ActualDeliveryQuantity": "29",
-      "DeliveryQuantityUnit": "CAR",
-      "RegionName": "ปทุมธานี",
-      "sapMaterial": "F01011901000",
-      "ReferenceSDDocumentItem": "000060",
-      "Batch": "2607090001",
-      "batchPlan": "2607090001",
-      "vrfyBatch": "2607090001",
-      "match": true
+      "match": true,
+      "batchStatus": "MATCH",
+      "ShipToFullName": "Company ศูนย์กระจายสินค้ารังสิต/",
+      "ShipToParty": "9613",
+      "StorageLocation": "FG01",
+      "DeliveryDocumentItemText": "ชาวเกาะ กะทิ36x250ml.Autopack"
     },
     {
       "DO": "80603096",
@@ -2392,7 +2759,50 @@
       "Batch": "2607080001",
       "batchPlan": "2607080001",
       "vrfyBatch": "2607080001",
-      "match": true
+      "match": true,
+      "batchStatus": "MATCH",
+      "ShipToFullName": "Company ศูนย์กระจายสินค้ารังสิต/",
+      "ShipToParty": "9613",
+      "StorageLocation": "FG01",
+      "DeliveryDocumentItemText": "ชาวเกาะ กะทิ12x1000ml."
+    },
+    {
+      "DO": "80603096",
+      "SO": "4200049182",
+      "ITEM": "000060",
+      "Material": "F01011901000",
+      "FirstBatch": [
+        {
+          "Batch": "2607090001",
+          "QTY": "29"
+        },
+        {
+          "Batch": "2607080001",
+          "QTY": "1"
+        }
+      ],
+      "province": "ปทุมธานี",
+      "trip_number": "BKKCT-120926-028",
+      "sku_descriptions": "ชาวเกาะ กะทิ12x1000ml.",
+      "TripHeader": 200,
+      "qty": 29,
+      "Vbeln": "80603096",
+      "ReferenceSDDocument": "4200049182",
+      "DistributionChannel": "99",
+      "ActualDeliveryQuantity": "29",
+      "DeliveryQuantityUnit": "CAR",
+      "RegionName": "ปทุมธานี",
+      "sapMaterial": "F01011901000",
+      "ReferenceSDDocumentItem": "000060",
+      "Batch": "2607090001",
+      "batchPlan": "2607090001",
+      "vrfyBatch": "2607090001",
+      "match": true,
+      "batchStatus": "MATCH",
+      "ShipToFullName": "Company ศูนย์กระจายสินค้ารังสิต/",
+      "ShipToParty": "9613",
+      "StorageLocation": "FG01",
+      "DeliveryDocumentItemText": "ชาวเกาะ กะทิ12x1000ml."
     },
     {
       "DO": "80603096",
@@ -2421,7 +2831,12 @@
       "Batch": "260701",
       "batchPlan": "260701",
       "vrfyBatch": "260701",
-      "match": true
+      "match": true,
+      "batchStatus": "MATCH",
+      "ShipToFullName": "Company ศูนย์กระจายสินค้ารังสิต/",
+      "ShipToParty": "9613",
+      "StorageLocation": "FG01",
+      "DeliveryDocumentItemText": "คิงส์ไอแลนด์ วุ้นมะพร้าวกลิ่นสละ12x1kg."
     },
     {
       "DO": "80603096",
@@ -2450,7 +2865,12 @@
       "Batch": "260902",
       "batchPlan": "260902",
       "vrfyBatch": "260902",
-      "match": true
+      "match": true,
+      "batchStatus": "MATCH",
+      "ShipToFullName": "Company ศูนย์กระจายสินค้ารังสิต/",
+      "ShipToParty": "9613",
+      "StorageLocation": "FG01",
+      "DeliveryDocumentItemText": "ต้นน้ำ วุ้นเส้นสด200g.(1x3x25)"
     },
     {
       "DO": "80603099",
@@ -2479,7 +2899,12 @@
       "Batch": "2607140001",
       "batchPlan": "2607140001",
       "vrfyBatch": "2607140001",
-      "match": true
+      "match": true,
+      "batchStatus": "MATCH",
+      "ShipToFullName": "บจก. ศูนย์กระจายสินค้าพัทยา/99999 จ.ชลบุรี",
+      "ShipToParty": "9625",
+      "StorageLocation": "FG01",
+      "DeliveryDocumentItemText": "ชาวเกาะ กะทิ80x65ml."
     },
     {
       "DO": "80603099",
@@ -2508,7 +2933,12 @@
       "Batch": "2606090001",
       "batchPlan": "2606090001",
       "vrfyBatch": "2606090001",
-      "match": true
+      "match": true,
+      "batchStatus": "MATCH",
+      "ShipToFullName": "บจก. ศูนย์กระจายสินค้าพัทยา/99999 จ.ชลบุรี",
+      "ShipToParty": "9625",
+      "StorageLocation": "FG01",
+      "DeliveryDocumentItemText": "ชาวเกาะ กะทิอบควันเทียน36x250ml."
     },
     {
       "DO": "80603099",
@@ -2537,7 +2967,12 @@
       "Batch": "2608040001",
       "batchPlan": "2608040001",
       "vrfyBatch": "2608040001",
-      "match": true
+      "match": true,
+      "batchStatus": "MATCH",
+      "ShipToFullName": "บจก. ศูนย์กระจายสินค้าพัทยา/99999 จ.ชลบุรี",
+      "ShipToParty": "9625",
+      "StorageLocation": "FG01",
+      "DeliveryDocumentItemText": "ชาวเกาะ กะทิหัวกะทิ  36x250ml."
     },
     {
       "DO": "80603099",
@@ -2566,7 +3001,12 @@
       "Batch": "260701",
       "batchPlan": "260701",
       "vrfyBatch": "260701",
-      "match": true
+      "match": true,
+      "batchStatus": "MATCH",
+      "ShipToFullName": "บจก. ศูนย์กระจายสินค้าพัทยา/99999 จ.ชลบุรี",
+      "ShipToParty": "9625",
+      "StorageLocation": "FG01",
+      "DeliveryDocumentItemText": "คิงส์ไอแลนด์ วุ้นมะพร้าวกลิ่นสละ12x1kg."
     },
     {
       "DO": "80603099",
@@ -2595,7 +3035,12 @@
       "Batch": "2608040001",
       "batchPlan": "2608040001",
       "vrfyBatch": "2608040001",
-      "match": true
+      "match": true,
+      "batchStatus": "MATCH",
+      "ShipToFullName": "บจก. ศูนย์กระจายสินค้าพัทยา/99999 จ.ชลบุรี",
+      "ShipToParty": "9625",
+      "StorageLocation": "FG01",
+      "DeliveryDocumentItemText": "วีฟิท นมข้าวกล้องงอก7ชนิด36x250ml."
     },
     {
       "DO": "80603099",
@@ -2624,7 +3069,12 @@
       "Batch": "2608260001",
       "batchPlan": "2608260001",
       "vrfyBatch": "2608260001",
-      "match": true
+      "match": true,
+      "batchStatus": "MATCH",
+      "ShipToFullName": "บจก. ศูนย์กระจายสินค้าพัทยา/99999 จ.ชลบุรี",
+      "ShipToParty": "9625",
+      "StorageLocation": "FG01",
+      "DeliveryDocumentItemText": "วีฟิท นมข้าวกล้องผสมงาดำ36x250ml."
     },
     {
       "DO": "80603099",
@@ -2653,7 +3103,12 @@
       "Batch": "2607240001",
       "batchPlan": "2607240001",
       "vrfyBatch": "2607240001",
-      "match": true
+      "match": true,
+      "batchStatus": "MATCH",
+      "ShipToFullName": "บจก. ศูนย์กระจายสินค้าพัทยา/99999 จ.ชลบุรี",
+      "ShipToParty": "9625",
+      "StorageLocation": "FG01",
+      "DeliveryDocumentItemText": "วีฟิท ธัญญาหาร 5 ชนิด36x250ml."
     },
     {
       "DO": "80603099",
@@ -2682,7 +3137,12 @@
       "Batch": "2607210001",
       "batchPlan": "2607210001",
       "vrfyBatch": "2607210001",
-      "match": true
+      "match": true,
+      "batchStatus": "MATCH",
+      "ShipToFullName": "บจก. ศูนย์กระจายสินค้าพัทยา/99999 จ.ชลบุรี",
+      "ShipToParty": "9625",
+      "StorageLocation": "FG01",
+      "DeliveryDocumentItemText": "วีฟิท น้ำนมข้าวกล้องไรซเบอรี36x250ml."
     },
     {
       "DO": "80603099",
@@ -2711,7 +3171,12 @@
       "Batch": "260813",
       "batchPlan": "260813",
       "vrfyBatch": "260813",
-      "match": true
+      "match": true,
+      "batchStatus": "MATCH",
+      "ShipToFullName": "บจก. ศูนย์กระจายสินค้าพัทยา/99999 จ.ชลบุรี",
+      "ShipToParty": "9625",
+      "StorageLocation": "FG01",
+      "DeliveryDocumentItemText": "วุ้นเส้นแห้ง ต้นน้ำ 70g (1x12x10)"
     },
     {
       "DO": "80603099",
@@ -2740,7 +3205,12 @@
       "Batch": "260902",
       "batchPlan": "260902",
       "vrfyBatch": "260902",
-      "match": true
+      "match": true,
+      "batchStatus": "MATCH",
+      "ShipToFullName": "บจก. ศูนย์กระจายสินค้าพัทยา/99999 จ.ชลบุรี",
+      "ShipToParty": "9625",
+      "StorageLocation": "FG01",
+      "DeliveryDocumentItemText": "ต้นน้ำ วุ้นเส้นสด200g.(1x3x25)"
     },
     {
       "DO": "80603099",
@@ -2769,7 +3239,12 @@
       "Batch": "260814",
       "batchPlan": "260814",
       "vrfyBatch": "260814",
-      "match": true
+      "match": true,
+      "batchStatus": "MATCH",
+      "ShipToFullName": "บจก. ศูนย์กระจายสินค้าพัทยา/99999 จ.ชลบุรี",
+      "ShipToParty": "9625",
+      "StorageLocation": "FG01",
+      "DeliveryDocumentItemText": "เอ็มทีบายแม่ตุ๊ก กระเทียมดองขวด24x850ml."
     },
     {
       "DO": "80603099",
@@ -2798,7 +3273,12 @@
       "Batch": "260810",
       "batchPlan": "260810",
       "vrfyBatch": "260810",
-      "match": true
+      "match": true,
+      "batchStatus": "MATCH",
+      "ShipToFullName": "บจก. ศูนย์กระจายสินค้าพัทยา/99999 จ.ชลบุรี",
+      "ShipToParty": "9625",
+      "StorageLocation": "FG01",
+      "DeliveryDocumentItemText": "วิตอะเดย์ น้ำองุ่นเคียวโฮC1000 24x480ml."
     },
     {
       "DO": "80603099",
@@ -2827,7 +3307,12 @@
       "Batch": "260711",
       "batchPlan": "260711",
       "vrfyBatch": "260711",
-      "match": true
+      "match": true,
+      "batchStatus": "MATCH",
+      "ShipToFullName": "บจก. ศูนย์กระจายสินค้าพัทยา/99999 จ.ชลบุรี",
+      "ShipToParty": "9625",
+      "StorageLocation": "FG01",
+      "DeliveryDocumentItemText": "วิตอะเดย์ น้ำฮันนี่เลม่อนC1000 24x480ml."
     },
     {
       "DO": "80603099",
@@ -2856,7 +3341,12 @@
       "Batch": "260525",
       "batchPlan": "260525",
       "vrfyBatch": "260525",
-      "match": true
+      "match": true,
+      "batchStatus": "MATCH",
+      "ShipToFullName": "บจก. ศูนย์กระจายสินค้าพัทยา/99999 จ.ชลบุรี",
+      "ShipToParty": "9625",
+      "StorageLocation": "FG01",
+      "DeliveryDocumentItemText": "วิตอะเดย์ วิตามินซีกลิ่นส้ม 30x150ml."
     },
     {
       "DO": "80603099",
@@ -2885,7 +3375,12 @@
       "Batch": "260901",
       "batchPlan": "260901",
       "vrfyBatch": "260901",
-      "match": true
+      "match": true,
+      "batchStatus": "MATCH",
+      "ShipToFullName": "บจก. ศูนย์กระจายสินค้าพัทยา/99999 จ.ชลบุรี",
+      "ShipToParty": "9625",
+      "StorageLocation": "FG01",
+      "DeliveryDocumentItemText": "เชฟโปร ผงปรุงรสอาหารสูตรเข้มข้น 80x75G."
     },
     {
       "DO": "80603100",
@@ -2914,7 +3409,12 @@
       "Batch": "2607130001",
       "batchPlan": "2607130001",
       "vrfyBatch": "2607130001",
-      "match": true
+      "match": true,
+      "batchStatus": "MATCH",
+      "ShipToFullName": "บจก. ศูนย์กระจายสินค้าสิงห์บุรี/99999 จ.สิงห์บุรี",
+      "ShipToParty": "9627",
+      "StorageLocation": "FG01",
+      "DeliveryDocumentItemText": "ชาวเกาะ กะทิ36x250ml.Autopack"
     },
     {
       "DO": "80603100",
@@ -2943,7 +3443,12 @@
       "Batch": "2608040001",
       "batchPlan": "2608040001",
       "vrfyBatch": "2608040001",
-      "match": true
+      "match": true,
+      "batchStatus": "MATCH",
+      "ShipToFullName": "บจก. ศูนย์กระจายสินค้าสิงห์บุรี/99999 จ.สิงห์บุรี",
+      "ShipToParty": "9627",
+      "StorageLocation": "FG01",
+      "DeliveryDocumentItemText": "ชาวเกาะ กะทิหัวกะทิ  36x250ml."
     },
     {
       "DO": "80603100",
@@ -2972,7 +3477,12 @@
       "Batch": "260814",
       "batchPlan": "260814",
       "vrfyBatch": "260814",
-      "match": true
+      "match": true,
+      "batchStatus": "MATCH",
+      "ShipToFullName": "บจก. ศูนย์กระจายสินค้าสิงห์บุรี/99999 จ.สิงห์บุรี",
+      "ShipToParty": "9627",
+      "StorageLocation": "FG01",
+      "DeliveryDocumentItemText": "แซ่บไมค์ น้ำปลาร้าปรุงสุกส้มตำ24x330ml."
     },
     {
       "DO": "80603100",
@@ -3001,7 +3511,12 @@
       "Batch": "260826",
       "batchPlan": "260826",
       "vrfyBatch": "260826",
-      "match": true
+      "match": true,
+      "batchStatus": "MATCH",
+      "ShipToFullName": "บจก. ศูนย์กระจายสินค้าสิงห์บุรี/99999 จ.สิงห์บุรี",
+      "ShipToParty": "9627",
+      "StorageLocation": "FG01",
+      "DeliveryDocumentItemText": "หน่อไม้ น้ำปลาผสม 12x300ml."
     },
     {
       "DO": "80603100",
@@ -3030,7 +3545,12 @@
       "Batch": "260623",
       "batchPlan": "260623",
       "vrfyBatch": "260623",
-      "match": true
+      "match": true,
+      "batchStatus": "MATCH",
+      "ShipToFullName": "บจก. ศูนย์กระจายสินค้าสิงห์บุรี/99999 จ.สิงห์บุรี",
+      "ShipToParty": "9627",
+      "StorageLocation": "FG01",
+      "DeliveryDocumentItemText": "ไมค์ แซ่บม่วน น้ำปลาร้าปรุงสุก 24x380ml"
     },
     {
       "DO": "80603100",
@@ -3059,7 +3579,12 @@
       "Batch": "260907",
       "batchPlan": "260907",
       "vrfyBatch": "260907",
-      "match": true
+      "match": true,
+      "batchStatus": "MATCH",
+      "ShipToFullName": "บจก. ศูนย์กระจายสินค้าสิงห์บุรี/99999 จ.สิงห์บุรี",
+      "ShipToParty": "9627",
+      "StorageLocation": "FG01",
+      "DeliveryDocumentItemText": "ซันนี่ ฮันนี่ น้ำผึ้งมะนาว 12x350ml."
     },
     {
       "DO": "80603100",
@@ -3088,7 +3613,12 @@
       "Batch": "260829",
       "batchPlan": "260829",
       "vrfyBatch": "260829",
-      "match": true
+      "match": true,
+      "batchStatus": "MATCH",
+      "ShipToFullName": "บจก. ศูนย์กระจายสินค้าสิงห์บุรี/99999 จ.สิงห์บุรี",
+      "ShipToParty": "9627",
+      "StorageLocation": "FG01",
+      "DeliveryDocumentItemText": "คุมะ เจลลี่จุ๊บโคล่า 48x320ml."
     },
     {
       "DO": "80603100",
@@ -3117,7 +3647,12 @@
       "Batch": "260901",
       "batchPlan": "260901",
       "vrfyBatch": "260901",
-      "match": true
+      "match": true,
+      "batchStatus": "MATCH",
+      "ShipToFullName": "บจก. ศูนย์กระจายสินค้าสิงห์บุรี/99999 จ.สิงห์บุรี",
+      "ShipToParty": "9627",
+      "StorageLocation": "FG01",
+      "DeliveryDocumentItemText": "เชฟโปร ผงปรุงรสอาหารสูตรเข้มข้น 80x75G."
     },
     {
       "DO": "80603106",
@@ -3146,7 +3681,12 @@
       "Batch": "260713",
       "batchPlan": "260713",
       "vrfyBatch": "260713",
-      "match": true
+      "match": false,
+      "batchStatus": "MISMATCH",
+      "ShipToFullName": "บจก. ศูนย์กระจายสินค้าจอมทอง/",
+      "ShipToParty": "1422",
+      "StorageLocation": "FG01",
+      "DeliveryDocumentItemText": "อัน-ปัน แครกเกอร์ไส้ช็อกโกแลต 144x25g."
     },
     {
       "DO": "80603106",
@@ -3175,7 +3715,12 @@
       "Batch": "260803",
       "batchPlan": "260713",
       "vrfyBatch": "260803",
-      "match": false
+      "match": false,
+      "batchStatus": "MISMATCH",
+      "ShipToFullName": "บจก. ศูนย์กระจายสินค้าจอมทอง/",
+      "ShipToParty": "1422",
+      "StorageLocation": "FG01",
+      "DeliveryDocumentItemText": "อัน-ปัน แครกเกอร์ไส้ช็อกโกแลต 144x25g."
     },
     {
       "DO": "80603106",
@@ -3204,7 +3749,12 @@
       "Batch": "251127",
       "batchPlan": "251127",
       "vrfyBatch": "251127",
-      "match": true
+      "match": true,
+      "batchStatus": "MATCH",
+      "ShipToFullName": "บจก. ศูนย์กระจายสินค้าจอมทอง/",
+      "ShipToParty": "1422",
+      "StorageLocation": "FG01",
+      "DeliveryDocumentItemText": "ลาลาฟาร์ม นมอัดเม็ด รสดาร์กช็อกโกแลต 15g"
     },
     {
       "DO": "80603109",
@@ -3233,7 +3783,12 @@
       "Batch": "260828",
       "batchPlan": "260828",
       "vrfyBatch": "260828",
-      "match": true
+      "match": false,
+      "batchStatus": "MISMATCH",
+      "ShipToFullName": "DC- Nakhon Si Thammarat (STNS)ศูนย์กระจายสินค้านครศรีธรรมราช/99999 จังหวัดนครศรีธรรมราช",
+      "ShipToParty": "1702",
+      "StorageLocation": "FG01",
+      "DeliveryDocumentItemText": "ต้นน้ำ วุ้นเส้นสด200g.(1x3x25)"
     },
     {
       "DO": "80603109",
@@ -3262,7 +3817,12 @@
       "Batch": "260829",
       "batchPlan": "260828",
       "vrfyBatch": "260829",
-      "match": false
+      "match": false,
+      "batchStatus": "MISMATCH",
+      "ShipToFullName": "DC- Nakhon Si Thammarat (STNS)ศูนย์กระจายสินค้านครศรีธรรมราช/99999 จังหวัดนครศรีธรรมราช",
+      "ShipToParty": "1702",
+      "StorageLocation": "FG01",
+      "DeliveryDocumentItemText": "ต้นน้ำ วุ้นเส้นสด200g.(1x3x25)"
     }
   ],
   [
@@ -3278,8 +3838,8 @@
         }
       ],
       "province": "นครปฐม",
-      "trip_number": "OUT_DHL",
-      "sku_descriptions": "F01011901000",
+      "trip_number": "NON_TMS",
+      "sku_descriptions": "ชาวเกาะ กะทิ12x1000ml.",
       "TripHeader": "",
       "qty": 100,
       "Vbeln": "1410284659",
@@ -3293,7 +3853,12 @@
       "Batch": "2607130001",
       "batchPlan": "2607130001",
       "vrfyBatch": "2607130001",
-      "match": true
+      "match": true,
+      "batchStatus": "MATCH",
+      "ShipToFullName": "บริษัท เทพผดุงพรมะพร้าว จำกัด/73220 จ.นครปฐม",
+      "ShipToParty": "31000002",
+      "StorageLocation": "FG03",
+      "DeliveryDocumentItemText": "ชาวเกาะ กะทิ12x1000ml."
     }
   ]
 ]
