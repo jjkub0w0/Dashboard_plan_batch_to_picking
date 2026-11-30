@@ -67,8 +67,11 @@ backend/.env.*
 __pycache__/
 *.pyc
 
-# Skills data
-.claude/skills/ui-ux-pro-max/data/
-**/skills/ui-ux-pro-max/data/
-skills/ui-ux-pro-max/data/
+# Claude & Skills
+.claude/
+.claude/**
+.claude/skills/
+skills/
+**/skills/
+
 
