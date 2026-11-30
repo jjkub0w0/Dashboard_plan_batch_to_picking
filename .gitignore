@@ -62,3 +62,16 @@ backend/.env.*
 
 # Document & Diagram build scripts
 /scripts/
+
+# Python bytecode (backend/scripts)
+__pycache__/
+*.pyc
+
+# Claude & Skills
+.claude/
+.claude/**
+.claude/skills/
+skills/
+**/skills/
+
+
