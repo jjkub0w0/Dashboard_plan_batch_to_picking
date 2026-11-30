@@ -66,3 +66,9 @@ backend/.env.*
 # Python bytecode (backend/scripts)
 __pycache__/
 *.pyc
+
+# Skills data
+.claude/skills/ui-ux-pro-max/data/
+**/skills/ui-ux-pro-max/data/
+skills/ui-ux-pro-max/data/
+
